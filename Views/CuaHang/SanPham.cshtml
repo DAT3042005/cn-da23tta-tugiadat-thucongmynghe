@@ -3,7 +3,7 @@
     var p = Model.Product;
     ViewData["Title"] = p.Name;
     var photos = p.Images.OrderByDescending(x => x.IsPrimary).ThenBy(x => x.SortOrder).ToList();
-    var image = photos.FirstOrDefault()?.Path ?? "/images/hero-thu-cong.jpg";
+    var image = photos.FirstOrDefault()?.Path ?? TrangChuController.AnhTrangChu;
 }
 
 <div class="page-wrap">
@@ -82,7 +82,7 @@
                 @foreach (var r in Model.Related)
                 {
                     var img = r.Images.OrderByDescending(x => x.IsPrimary).FirstOrDefault()?.Path
-                        ?? "/images/hero-thu-cong.jpg";
+                        ?? TrangChuController.AnhTrangChu;
                     <article class="product-card">
                         <a asp-action="SanPham" asp-route-id="@r.Id" class="product-photo">
                             <img src="@img" alt="@r.Name" loading="lazy">

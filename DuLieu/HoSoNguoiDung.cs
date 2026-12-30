@@ -39,8 +39,6 @@ public static class HoSoNguoiDung
             };
             db.Staff.Add(staff);
         }
-        else if (staff.WorkStatus != "Đang làm việc")
-            staff.WorkStatus = "Đang làm việc";
         return staff;
     }
 }

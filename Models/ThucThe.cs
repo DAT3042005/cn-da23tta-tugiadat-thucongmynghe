@@ -213,29 +213,48 @@ public sealed class Product
     [StringLength(2000)]
     public string Description { get; set; } = "";
 
-    [Range(0, 999999999)]
+    // Ba cột đánh dấu ConcurrencyCheck được so lại lúc ghi: có người vừa đổi thì không ghi đè.
+    [Range(0, 999999999), ConcurrencyCheck]
     public decimal Price { get; set; }
 
-    [Range(0, 1000000)]
+    [Range(0, 1000000), ConcurrencyCheck]
     public int Stock { get; set; }
 
     [StringLength(100)]
     public string? Size { get; set; }
     public decimal? Weight { get; set; }
 
-    [Timestamp]
-    public byte[] RowVersion { get; set; } = [];
-
     [StringLength(100)]
     public string? Origin { get; set; }
 
-    [StringLength(20)]
+    [StringLength(20), ConcurrencyCheck]
     public string Status { get; set; } = "Active";
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public ICollection<ProductImage> Images { get; set; } = new List<ProductImage>();
     public ICollection<ProductMaterial> Materials { get; set; } = new List<ProductMaterial>();
     public ICollection<ProductPurpose> Purposes { get; set; } = new List<ProductPurpose>();
     public ICollection<ProductSupplier> Suppliers { get; set; } = new List<ProductSupplier>();
+
+    /// <summary>Mã tóm tắt nội dung sản phẩm, tính lúc chạy chứ không lưu thành cột. Form sửa gửi lại mã này để biết sản phẩm có bị đổi không.</summary>
+    public string Fingerprint() =>
+        Convert.ToHexString(
+            System.Security.Cryptography.SHA256.HashData(
+                System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(
+                    new object?[]
+                    {
+                        Name,
+                        CategoryId,
+                        Price.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
+                        Stock,
+                        Description,
+                        Size,
+                        Weight?.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
+                        Origin,
+                        Status,
+                    }
+                )
+            )
+        );
 }
 
 public sealed class CartItem
@@ -295,11 +314,15 @@ public sealed class CustomerOrder
     public StaffProfile? Staff { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    [Required, StringLength(30)]
+    // Trạng thái và tổng tiền được so lại lúc ghi: khách hủy và nhân viên xử lý cùng lúc thì chỉ người lưu trước thành công.
+    [Required, StringLength(30), ConcurrencyCheck]
     public string Status { get; set; } = "Chờ xác nhận";
 
-    [StringLength(255)]
+    // GhiChuDH: lời nhắn của khách, dòng sau (nếu có) là lần đổi phí giao gần nhất. Đọc qua OrderNote.
+    [StringLength(OrderNote.MaxLength)]
     public string? Note { get; set; }
+
+    [ConcurrencyCheck]
     public decimal Total { get; set; }
     public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
     public Payment? Payment { get; set; }
@@ -333,7 +356,8 @@ public sealed class Payment
     public int PaymentMethodId { get; set; } = PaymentMethod.Cod;
     public PaymentMethod PaymentMethod { get; set; } = null!;
 
-    [Required, StringLength(30)]
+    // So lại lúc ghi: khách không hủy được đơn vừa được xác nhận đã nhận tiền.
+    [Required, StringLength(30), ConcurrencyCheck]
     public string Status { get; set; } = "Chưa thanh toán";
     public decimal Amount { get; set; }
 
@@ -402,7 +426,8 @@ public sealed class CustomerInput
     [Required(ErrorMessage = "Vui lòng chọn phương thức thanh toán.")]
     public int? PaymentMethodId { get; set; } = PaymentMethod.Cod;
 
-    [StringLength(255, ErrorMessage = "Ghi chú tối đa 255 ký tự.")]
+    // Ngắn hơn cột GhiChuDH để còn chỗ ghi lý do đổi phí giao.
+    [StringLength(OrderNote.MaxCustomerNote, ErrorMessage = "Ghi chú tối đa 100 ký tự.")]
     public string? Note { get; set; }
 }
 
@@ -410,6 +435,9 @@ public sealed class ProductInput
 {
     [Required(ErrorMessage = "Thiếu mã sản phẩm.")]
     public int Id { get; set; }
+
+    // Mã tóm tắt lúc mở form: khác với CSDL nghĩa là sản phẩm đã bị thay đổi trong lúc đang sửa.
+    public string? Fingerprint { get; set; }
 
     [
         Required(ErrorMessage = "Vui lòng nhập tên sản phẩm."),
@@ -621,4 +649,35 @@ public sealed class ProfileInput
         Display(Name = "Giới tính")
     ]
     public string? Gender { get; set; }
+}
+
+/// <summary>Đọc và ghi GhiChuDH: dòng đầu là lời nhắn của khách, dòng sau là lần đổi phí giao gần nhất.</summary>
+public static class OrderNote
+{
+    public const int MaxLength = 255;
+    public const int MaxCustomerNote = 100;
+    public const string FeePrefix = "Phí giao đổi từ ";
+
+    private static int FeeLine(string? note) =>
+        note?.IndexOf("\n" + FeePrefix, StringComparison.Ordinal) ?? -1;
+
+    public static string? Customer(string? note)
+    {
+        var at = FeeLine(note);
+        var text = at < 0 ? note : note![..at];
+        return string.IsNullOrWhiteSpace(text) ? null : text;
+    }
+
+    public static string? Fee(string? note)
+    {
+        var at = FeeLine(note);
+        return at < 0 ? null : note![(at + 1)..];
+    }
+
+    /// <summary>Thay dòng đổi phí cũ bằng dòng mới. Trả về null nếu dài quá cột GhiChuDH.</summary>
+    public static string? WithFee(string? note, decimal oldFee, decimal newFee, string reason)
+    {
+        var text = $"{Customer(note)}\n{FeePrefix}{oldFee:N0}₫ thành {newFee:N0}₫. Lý do: {reason}";
+        return text.Length <= MaxLength ? text : null;
+    }
 }

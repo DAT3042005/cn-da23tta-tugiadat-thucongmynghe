@@ -50,7 +50,7 @@
                 {
                     var image = p.Images.FirstOrDefault(x => x.IsPrimary)?.Path
                         ?? p.Images.FirstOrDefault()?.Path
-                        ?? "/images/hero-thu-cong.jpg";
+                        ?? TrangChuController.AnhTrangChu;
                     <tr>
                         <td class="table-product">
                             <img src="@image" alt="">

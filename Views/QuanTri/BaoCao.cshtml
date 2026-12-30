@@ -39,19 +39,29 @@
     </form>
     <p class="report-period">Kỳ báo cáo: @Model.Start.ToString("dd/MM/yyyy") – @Model.End.AddDays(-1).ToString("dd/MM/yyyy") · Nếu chọn tháng, báo cáo theo tháng.</p>
 
+    <p class="report-period">Doanh thu tính theo ngày thu tiền. Số đơn và sản phẩm bán chạy tính theo ngày đặt.</p>
+
     @* Số liệu tổng *@
     <div class="stats-grid">
         <div>
-            <span>Số đơn</span>
+            <span>Đơn đặt trong kỳ</span>
             <b>@Model.Orders.Count</b>
         </div>
         <div>
-            <span>Đơn đã thanh toán</span>
-            <b>@Model.PaidCount</b>
+            <span>Đơn thu tiền trong kỳ</span>
+            <b>@Model.PaidOrders.Count</b>
         </div>
         <div>
             <span>Doanh thu đã thanh toán</span>
             <b>@Model.Revenue.ToString("N0")₫</b>
+        </div>
+        <div>
+            <span>Trong đó tiền hàng</span>
+            <b>@Model.GoodsRevenue.ToString("N0")₫</b>
+        </div>
+        <div>
+            <span>Trong đó phí giao</span>
+            <b>@Model.ShippingFees.ToString("N0")₫</b>
         </div>
         @foreach (var s in Model.StatusCounts.OrderBy(x => x.Key))
         {
@@ -61,6 +71,64 @@
             </div>
         }
     </div>
+
+    @* Biểu đồ cột: số liệu từ stored procedure usp_DoanhThuTheoKy *@
+    <h2 class="admin-heading">Doanh thu theo @(Model.Month is null ? "tháng" : "ngày")</h2>
+    @if (Model.ChartTop == 0)
+    {
+        <p class="muted">Chưa có đơn nào thu tiền trong kỳ này.</p>
+    }
+    else
+    {
+        <div class="revenue-chart" role="img" aria-label="Biểu đồ cột doanh thu, số liệu có trong bảng bên dưới">
+            <div class="chart-axis">
+                <span>@Model.ChartTop.ToString("N0")₫</span>
+                <span>@((Model.ChartTop / 2).ToString("N0"))₫</span>
+                <span>0₫</span>
+            </div>
+            <div class="chart-bars">
+                @foreach (var c in Model.Chart)
+                {
+                    var height = (c.DoanhThu / Model.ChartTop * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+                    <div class="chart-col">
+                        <div class="chart-plot">
+                            @if (c.DoanhThu > 0)
+                            {
+                                <i style="height:@height%"></i>
+                            }
+                        </div>
+                        <small>@(Model.Month is null ? "T" + c.Ky.Month : c.Ky.Day.ToString())</small>
+                        <div class="chart-tip"><b>@c.DoanhThu.ToString("N0")₫</b>@Model.PeriodName(c) · @c.SoDon đơn</div>
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Kỳ</th>
+                        <th>Số đơn</th>
+                        <th>Tiền hàng</th>
+                        <th>Phí giao</th>
+                        <th>Doanh thu</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.Chart.Where(x => x.SoDon > 0))
+                    {
+                        <tr>
+                            <td>@Model.PeriodName(c)</td>
+                            <td>@c.SoDon</td>
+                            <td>@c.TienHang.ToString("N0")₫</td>
+                            <td>@c.PhiGiao.ToString("N0")₫</td>
+                            <td>@c.DoanhThu.ToString("N0")₫</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 
     @if (Model.TopProducts.Count > 0)
     {
@@ -91,12 +159,44 @@
         </div>
     }
 
-    <h2 class="admin-heading">Danh sách đơn</h2>
+    @if (Model.PaidOrders.Count > 0)
+    {
+        <h2 class="admin-heading">Đơn thu tiền trong kỳ</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Ngày thu tiền</th>
+                        <th>Mã đơn</th>
+                        <th>Khách hàng</th>
+                        <th>Tiền hàng</th>
+                        <th>Phí giao</th>
+                        <th>Tổng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.PaidOrders)
+                    {
+                        <tr>
+                            <td>@p.PaidAt.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                            <td>DH@(p.OrderId.ToString("D5"))</td>
+                            <td>@p.Customer</td>
+                            <td>@((p.Total - p.Fee).ToString("N0"))₫</td>
+                            <td>@p.Fee.ToString("N0")₫</td>
+                            <td>@p.Total.ToString("N0")₫</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <h2 class="admin-heading">Đơn đặt trong kỳ</h2>
     <div class="table-wrap">
         <table>
             <thead>
                 <tr>
-                    <th>Ngày</th>
+                    <th>Ngày đặt</th>
                     <th>Mã đơn</th>
                     <th>Khách hàng</th>
                     <th>Đơn hàng</th>

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ThuCongMyNghe.DuLieu;
+using ThuCongMyNghe.Models;
 using Xunit;
 
 namespace ThuCongMyNghe.KiemThu;
@@ -62,6 +63,10 @@ public sealed class KiemThuCuaHang(AppFactory app)
             ALTER TABLE GIAO_HANG DROP CONSTRAINT FK_GIAO_HANG_PHUONG_XA_MaPhuong;
             DROP INDEX IX_GIAO_HANG_MaPhuong ON GIAO_HANG;
             ALTER TABLE GIAO_HANG DROP COLUMN MaPhuong;
+            ALTER TABLE SAN_PHAM ADD PhienBan rowversion;
+            ALTER TABLE DON_HANG ADD PhienBan rowversion;
+            ALTER TABLE GIAO_HANG ADD LyDoDoiPhi nvarchar(255) NULL;
+            EXEC (N'UPDATE GIAO_HANG SET LyDoDoiPhi = N''Đổi từ 30.000₫ thành 45.000₫. Lý do: Đường xa'' WHERE MaDH = (SELECT MAX(MaDH) FROM DON_HANG)');
             ALTER TABLE NHA_CUNG_CAP DROP CONSTRAINT FK_NHA_CUNG_CAP_QUOC_GIA_MaQG, FK_NHA_CUNG_CAP_PHUONG_XA_MaPhuong;
             DROP INDEX IX_NHA_CUNG_CAP_MaQG ON NHA_CUNG_CAP;
             DROP INDEX IX_NHA_CUNG_CAP_MaPhuong ON NHA_CUNG_CAP;
@@ -74,7 +79,7 @@ public sealed class KiemThuCuaHang(AppFactory app)
 
         int Count(string sql) => app.WithDbAsync(db => db.Database.SqlQueryRaw<int>(sql).SingleAsync()).GetAwaiter().GetResult();
         Assert.Equal(0, Count("SELECT COUNT(*) AS Value FROM sys.tables WHERE name = 'DANH_GIA'"));
-        Assert.Equal(0, Count("SELECT COUNT(*) AS Value FROM sys.columns WHERE name IN ('MaTraCuu', 'DiaChi', 'PhuongThucTT')"));
+        Assert.Equal(0, Count("SELECT COUNT(*) AS Value FROM sys.columns WHERE name IN ('MaTraCuu', 'DiaChi', 'PhuongThucTT', 'PhienBan', 'LyDoDoiPhi')"));
         Assert.Equal(products, await app.WithDbAsync(db => db.Products.CountAsync()));
         Assert.Equal(orders, await app.WithDbAsync(db => db.Orders.CountAsync()));
         Assert.Equal(34, await app.WithDbAsync(db => db.Provinces.CountAsync()));
@@ -82,6 +87,7 @@ public sealed class KiemThuCuaHang(AppFactory app)
         // Đơn cũ vẫn mở được, thanh toán vẫn là COD; người đặt có dòng KHACH_HANG, quản trị có dòng NHAN_VIEN.
         var order = await app.WithDbAsync(db => db.Orders.Include(o => o.Customer).ThenInclude(c => c.User).Include(o => o.Payment).SingleAsync(o => o.Id == orderId));
         Assert.Equal(email, order.Customer.User.Email);
+        Assert.Equal("Phí giao đổi từ 30.000₫ thành 45.000₫. Lý do: Đường xa", ThuCongMyNghe.Models.OrderNote.Fee(order.Note));
         Assert.Equal(ThuCongMyNghe.Models.PaymentMethod.Cod, order.Payment!.PaymentMethodId);
         Assert.True(await app.WithDbAsync(db => db.Staff.AnyAsync(s => s.User.Email == AppFactory.AdminEmail)));
         Assert.Equal("Quản trị hệ thống", await app.WithDbAsync(db => db.Roles.Where(r => r.Name == "Admin").Select(r => r.Description).SingleAsync()));
@@ -153,11 +159,11 @@ public sealed class KiemThuCuaHang(AppFactory app)
         Assert.Contains("Tranh sơn mài hoa điểu", lacquer);
         Assert.DoesNotContain("Nón lá bài thơ Huế", lacquer);
 
-        var search = await client.GetStringAsync("/?q=" + Uri.EscapeDataString("dáng tỏi"));
-        Assert.Contains("Lọ hoa gốm dáng tỏi", search);
+        var search = await client.GetStringAsync("/?q=" + Uri.EscapeDataString("hút lộc"));
+        Assert.Contains("Bình gốm hút lộc đắp nổi", search);
         Assert.Contains("Hết hàng", search);
-        var inStock = await client.GetStringAsync("/?inStock=true&q=" + Uri.EscapeDataString("dáng tỏi"));
-        Assert.DoesNotContain("Lọ hoa gốm dáng tỏi", inStock);
+        var inStock = await client.GetStringAsync("/?inStock=true&q=" + Uri.EscapeDataString("hút lộc"));
+        Assert.DoesNotContain("Bình gốm hút lộc đắp nổi", inStock);
         Assert.Contains("Chưa tìm thấy sản phẩm phù hợp", inStock);
     }
 
@@ -177,7 +183,7 @@ public sealed class KiemThuCuaHang(AppFactory app)
         var html = await app.NewClient().GetStringAsync($"/CuaHang/SanPham/{id}");
         Assert.Contains("Dung tích 600 ml", html);
         Assert.Contains("Có thể bạn", html);
-        Assert.Contains("Bộ bát gốm men hỏa biến", html); // cùng nhóm Gốm sứ
+        Assert.Contains("Bộ hũ gốm men lam", html); // cùng nhóm Gốm sứ
         Assert.DoesNotContain("đánh giá", html, StringComparison.OrdinalIgnoreCase); // ERD không có bảng đánh giá
     }
 
@@ -219,16 +225,85 @@ public sealed class KiemThuAnhSanPham(AppFactory app)
             await db.ProductImages.Where(i => i.ProductId == lacquer).ExecuteUpdateAsync(s => s.SetProperty(i => i.Path, "/images/catalog/tranh-son-mai.svg"));
             await db.Products.Where(p => p.Id == lacquer).ExecuteUpdateAsync(s => s.SetProperty(p => p.Name, "Tranh sơn mài phố cổ").SetProperty(p => p.Description, "mô tả cũ"));
         });
+        // Sản phẩm mẫu từng đặt tên sai so với ảnh; một sản phẩm khác đã được quản trị đổi tên thì phải giữ nguyên.
+        var plate = await app.ProductIdAsync("Đĩa gốm Chu Đậu vẽ cá");
+        var trap = await app.ProductIdAsync("Lờ tre đan trang trí");
+        await app.WithDbAsync(async db =>
+        {
+            var wrong = await db.Products.Include(p => p.Materials).SingleAsync(p => p.Id == plate);
+            wrong.Name = "Đĩa gốm men lam vẽ hoa";
+            wrong.Origin = "Trung Quốc";
+            wrong.Price = 400_000m;
+            wrong.Materials.Clear();
+            wrong.Materials.Add(new ProductMaterial { Material = await db.Materials.SingleAsync(m => m.Name == "Gốm Bát Tràng") });
+            await db.SaveChangesAsync();
+            await db.Products.Where(p => p.Id == trap).ExecuteUpdateAsync(s => s.SetProperty(p => p.Name, "Tên quản trị đặt").SetProperty(p => p.Description, "mô tả riêng"));
+        });
+        // Ảnh từng không đúng sản phẩm.
+        var statue = await app.ProductIdAsync("Tượng gỗ hương Bình An");
+        var cups = await app.ProductIdAsync("Bát gốm men nâu dáng sâu");
+        var basket = await app.ProductIdAsync("Giỏ tre đan quai xách (2 chiếc)");
+        // Sản phẩm đã sửa ở lần trước nhưng ảnh chưa rõ nguồn.
+        var edeBasket = await app.ProductIdAsync("Giỏ tre đan dáng bình Ê Đê");
+        var wrongCategory = await app.WithDbAsync(db => db.Categories.Where(c => c.Name == "Nón lá & cói").Select(c => c.Id).SingleAsync());
+        await app.WithDbAsync(async db =>
+        {
+            await db.ProductImages.Where(i => i.ProductId == plate).ExecuteUpdateAsync(s => s.SetProperty(i => i.Path, "/images/catalog/dia-gom-sen.jpg"));
+            await db.ProductImages.Where(i => i.ProductId == statue).ExecuteUpdateAsync(s => s.SetProperty(i => i.Path, "/images/tuong-go.jpg"));
+            await db.ProductImages.Where(i => i.ProductId == cups).ExecuteUpdateAsync(s => s.SetProperty(i => i.Path, "/images/bo-ly.jpg"));
+            await db.Products.Where(p => p.Id == cups).ExecuteUpdateAsync(s => s.SetProperty(p => p.Name, "Bộ ly gốm men ngọc"));
+            await db.ProductImages.Where(i => i.ProductId == edeBasket).ExecuteUpdateAsync(s => s.SetProperty(i => i.Path, "/images/gio-may.jpg"));
+            await db.Products.Where(p => p.Id == edeBasket).ExecuteUpdateAsync(s => s.SetProperty(p => p.Name, "Giỏ mây đan thủ công Mộc"));
+            // Sản phẩm phải chuyển sang nhóm khác.
+            await db.Products.Where(p => p.Id == basket).ExecuteUpdateAsync(s => s.SetProperty(p => p.Name, "Túi cói đan tay quai vải").SetProperty(p => p.CategoryId, wrongCategory));
+            await db.ProductImages.Where(i => i.ProductId == basket).ExecuteUpdateAsync(s => s.SetProperty(i => i.Path, "/images/catalog/tui-coi.jpg"));
+        });
         var count = await app.WithDbAsync(db => db.Products.CountAsync());
 
         await KhoiTaoDuLieu.InitializeAsync(app.Services, app.Services.GetRequiredService<IConfiguration>());
 
         Assert.Equal(count, await app.WithDbAsync(db => db.Products.CountAsync()));
+        Assert.Equal("/images/catalog/tuong-go-kim-bong.jpg", await app.WithDbAsync(db => db.ProductImages.Where(i => i.ProductId == statue).Select(i => i.Path).SingleAsync()));
+        Assert.Equal("/images/catalog/bat-gom-men-nau.jpg", await app.WithDbAsync(db => db.ProductImages.Where(i => i.ProductId == cups).Select(i => i.Path).SingleAsync()));
+        Assert.Equal(cups, await app.ProductIdAsync("Bát gốm men nâu dáng sâu"));
+        Assert.Equal(edeBasket, await app.ProductIdAsync("Giỏ tre đan dáng bình Ê Đê"));
+        Assert.Equal("/images/catalog/gio-tre-e-de.jpg", await app.WithDbAsync(db => db.ProductImages.Where(i => i.ProductId == edeBasket).Select(i => i.Path).SingleAsync()));
+        Assert.Equal(plate, await app.ProductIdAsync("Đĩa gốm Chu Đậu vẽ cá"));
+        // Bản trước: tên và ảnh đã đổi một lần, giờ đổi tiếp.
+        await app.WithDbAsync(async db =>
+        {
+            await db.Products.Where(p => p.Id == plate).ExecuteUpdateAsync(s => s.SetProperty(p => p.Name, "Đĩa sứ men lam sen dây").SetProperty(p => p.Origin, "Trung Quốc"));
+            await db.ProductImages.Where(i => i.ProductId == plate).ExecuteUpdateAsync(s => s.SetProperty(i => i.Path, "/images/catalog/dia-gom-sen.jpg"));
+            await db.Products.Where(p => p.Id == cups).ExecuteUpdateAsync(s => s.SetProperty(p => p.Name, "Bộ cốc gốm men mộc"));
+            await db.ProductImages.Where(i => i.ProductId == cups).ExecuteUpdateAsync(s => s.SetProperty(i => i.Path, "/images/bo-coc-gom.jpg"));
+            await db.Products.Where(p => p.Id == trap).ExecuteUpdateAsync(s => s.SetProperty(p => p.Name, "Lờ tre đan trang trí").SetProperty(p => p.Origin, "Philippines"));
+            await db.ProductImages.Where(i => i.ProductId == trap).ExecuteUpdateAsync(s => s.SetProperty(i => i.Path, "/images/catalog/chup-den-may.jpg"));
+        });
+        await KhoiTaoDuLieu.InitializeAsync(app.Services, app.Services.GetRequiredService<IConfiguration>());
+        Assert.Equal(cups, await app.ProductIdAsync("Bát gốm men nâu dáng sâu"));
+        Assert.Equal("/images/catalog/bat-gom-men-nau.jpg", await app.WithDbAsync(db => db.ProductImages.Where(i => i.ProductId == cups).Select(i => i.Path).SingleAsync()));
+        var trapNow = await app.WithDbAsync(db => db.Products.Include(p => p.Images).SingleAsync(p => p.Id == trap));
+        Assert.Equal("Việt Nam", trapNow.Origin);
+        Assert.Equal("/images/catalog/lo-tre-xinh-mun.jpg", Assert.Single(trapNow.Images).Path);
+        await app.WithDbAsync(db => db.Products.Where(p => p.Id == trap).ExecuteUpdateAsync(s => s.SetProperty(p => p.Description, "mô tả riêng")));
+        var basketNow = await app.WithDbAsync(db => db.Products.Include(p => p.Category).Include(p => p.Images).SingleAsync(p => p.Id == basket));
+        Assert.Equal("Giỏ tre đan quai xách (2 chiếc)", basketNow.Name);
+        Assert.Equal("Mây tre đan", basketNow.Category.Name);
+        Assert.Equal("/images/catalog/gio-tre-muong.jpg", Assert.Single(basketNow.Images).Path);
+        var plateNow = await app.WithDbAsync(db => db.Products.Include(p => p.Images).Include(p => p.Materials).ThenInclude(x => x.Material).SingleAsync(p => p.Id == plate));
+        Assert.Equal("Đĩa gốm Chu Đậu vẽ cá", plateNow.Name);
+        Assert.Equal("Việt Nam", plateNow.Origin);
+        Assert.Equal("/images/catalog/dia-gom-chu-dau.jpg", Assert.Single(plateNow.Images).Path);
+        Assert.Equal("Gốm Chu Đậu", Assert.Single(plateNow.Materials).Material.Name);
+        Assert.Equal(400_000m, plateNow.Price); // giá do quản trị đặt không bị đổi
+        Assert.Equal("mô tả riêng", await app.WithDbAsync(db => db.Products.Where(p => p.Id == trap).Select(p => p.Description).SingleAsync()));
+        await app.WithDbAsync(db => db.Products.Where(p => p.Id == plate).ExecuteUpdateAsync(s => s.SetProperty(p => p.Price, 365_000m)));
+        await app.WithDbAsync(db => db.Products.Where(p => p.Id == trap).ExecuteUpdateAsync(s => s.SetProperty(p => p.Name, "Lờ tre đan trang trí")));
         var painting = await app.WithDbAsync(db => db.Products.Include(p => p.Images).Include(p => p.Materials).ThenInclude(x => x.Material).SingleAsync(p => p.Id == lacquer));
         Assert.Equal("Tranh sơn mài hoa điểu", painting.Name);
         Assert.NotEqual("mô tả cũ", painting.Description);
-        Assert.Equal("/images/catalog/tranh-son-mai.jpg", Assert.Single(painting.Images).Path);
-        Assert.Equal("Sơn ta, khảm", Assert.Single(painting.Materials).Material.Name);
+        Assert.Equal("/images/catalog/tranh-son-mai-bon-mua.jpg", Assert.Single(painting.Images).Path);
+        Assert.Equal("Sơn khắc", Assert.Single(painting.Materials).Material.Name);
         Assert.Equal("/images/catalog/non-la.jpg", await app.WithDbAsync(db => db.ProductImages.Where(i => i.ProductId == hatId).Select(i => i.Path).SingleAsync()));
         Assert.False(await app.WithDbAsync(db => db.ProductImages.AnyAsync(i => i.Path.EndsWith(".svg"))));
     }
@@ -236,9 +311,12 @@ public sealed class KiemThuAnhSanPham(AppFactory app)
     [Fact]
     public async Task Credits_page_lists_every_catalog_photo_with_license()
     {
+        // Người xem phải tìm được trang ghi nguồn từ chân trang.
+        Assert.Contains("href=\"/TrangChu/NguonAnh\"", await app.NewClient().GetStringAsync("/"));
         var html = await app.NewClient().GetStringAsync("/TrangChu/NguonAnh");
         var catalogImages = await app.WithDbAsync(db => db.ProductImages.Where(i => i.Path.StartsWith("/images/catalog/")).Select(i => i.Path).Distinct().ToListAsync());
-        Assert.Equal(19, catalogImages.Count);
+        Assert.Equal(25, catalogImages.Count);
+        Assert.Contains("src=\"/images/catalog/trang-chu-gom-bat-trang.jpg\"", html); // ảnh đầu trang chủ
         foreach (var path in catalogImages) Assert.Contains($"src=\"{path}\"", html);
         Assert.Contains("commons.wikimedia.org", html);
         Assert.Contains("CC BY-SA 4.0", html);

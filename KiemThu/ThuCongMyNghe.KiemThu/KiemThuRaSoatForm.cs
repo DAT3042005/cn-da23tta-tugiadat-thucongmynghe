@@ -79,19 +79,19 @@ public sealed class KiemThuRaSoatForm(AppFactory app)
         var customer = app.NewClient();
         await customer.RegisterCustomerAsync();
         var first = await app.ProductIdAsync("Nón lá bài thơ Huế");
-        var second = await app.ProductIdAsync("Hộp tre đan đựng trà");
+        var second = await app.ProductIdAsync("Hộp tre đan sơn bóng");
         await customer.AddToCartAsync(first, 1);
         await customer.AddToCartAsync(second, 1);
         // Như trình duyệt: đổi số lượng rồi nhấn Enter -> gửi form với nút mặc định.
         var form = FormTrinhDuyet.Parse(await customer.GetStringAsync("/GioHang"), "form.cart-list").Set($"qty[{first}]", "3");
         var page = await customer.FollowAsync(await form.SubmitAsync(customer));
         Assert.Contains("Nón lá bài thơ Huế", page);
-        Assert.Contains("Hộp tre đan đựng trà", page);
+        Assert.Contains("Hộp tre đan sơn bóng", page);
         Assert.Contains($"name=\"qty[{first}]\" value=\"3\"", page);
 
         // Nút Xóa riêng vẫn hoạt động.
         var removed = await customer.FollowAsync(await customer.PostFormAsync("/GioHang", $"/GioHang/Xoa/{second}"));
-        Assert.DoesNotContain("Hộp tre đan đựng trà", removed);
+        Assert.DoesNotContain("Hộp tre đan sơn bóng", removed);
     }
 }
 

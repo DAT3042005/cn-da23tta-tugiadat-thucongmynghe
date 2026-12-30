@@ -24,6 +24,7 @@ public sealed class CuaHangController(ApplicationDbContext db) : Controller
         string? category,
         string? material,
         string? purpose,
+        string? supplier,
         decimal? minPrice,
         decimal? maxPrice,
         string? sort,
@@ -43,6 +44,8 @@ public sealed class CuaHangController(ApplicationDbContext db) : Controller
             query = query.Where(p => p.Materials.Any(x => x.Material.Name == material));
         if (!string.IsNullOrWhiteSpace(purpose))
             query = query.Where(p => p.Purposes.Any(x => x.Purpose.Name == purpose));
+        if (!string.IsNullOrWhiteSpace(supplier))
+            query = query.Where(p => p.Suppliers.Any(x => x.Supplier.Name == supplier));
         if (minPrice.HasValue)
             query = query.Where(p => p.Price >= minPrice.Value);
         if (maxPrice.HasValue)
@@ -82,6 +85,13 @@ public sealed class CuaHangController(ApplicationDbContext db) : Controller
             maxPrice
         )
         {
+            Suppliers = await db
+                .Suppliers.AsNoTracking()
+                .OrderBy(x => x.Name)
+                .Select(x => x.Name)
+                .Distinct()
+                .ToListAsync(),
+            Supplier = supplier ?? "",
             Sort = sort,
             InStock = inStock,
             Page = page,
@@ -131,6 +141,8 @@ public sealed record ShopIndexViewModel(
     decimal? MaxPrice
 )
 {
+    public IReadOnlyList<string> Suppliers { get; init; } = [];
+    public string Supplier { get; init; } = "";
     public string Sort { get; init; } = "newest";
     public bool InStock { get; init; }
     public int Page { get; init; } = 1;

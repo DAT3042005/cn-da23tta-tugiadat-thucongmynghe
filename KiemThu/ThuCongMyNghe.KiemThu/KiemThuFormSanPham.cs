@@ -71,7 +71,7 @@ public sealed class KiemThuFormSanPham(AppFactory app)
         var editForm = await admin.GetStringAsync($"/QuanTri/SanPham/{product.Id}");
         Assert.Matches($"name=\"MaterialNames\"[^>]*value=\"(Gỗ dừa[^\"]*, Gỗ hương|Gỗ hương, Gỗ dừa[^\"]*)\"", editForm);
         // Sửa lại: giữ 1 chất liệu cũ, bỏ chất liệu kia.
-        var editFields = fields.Where(f => f.Item1 != "MaterialNames" && f.Item1 != "Id").Append(("Id", product.Id.ToString())).Append(("MaterialNames", "Gỗ hương")).ToList();
+        var editFields = fields.Where(f => f.Item1 != "MaterialNames" && f.Item1 != "Id").Append(("Id", product.Id.ToString())).Append(("Fingerprint", product.Fingerprint())).Append(("MaterialNames", "Gỗ hương")).ToList();
         Assert.Contains("Đã lưu sản phẩm", await admin.FollowAsync(await admin.PostAsync("/QuanTri/LuuSanPham", Form(editForm, editFields, null))));
         Assert.Equal(["Gỗ hương"], await app.WithDbAsync(db => db.ProductMaterials.Where(x => x.ProductId == product.Id).Select(x => x.Material.Name).ToListAsync()));
         Assert.Single(product.Purposes);

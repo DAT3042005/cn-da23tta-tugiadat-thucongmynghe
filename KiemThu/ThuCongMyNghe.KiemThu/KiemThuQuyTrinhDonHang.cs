@@ -65,7 +65,7 @@ public sealed class KiemThuQuyTrinhDonHang(AppFactory app)
     [Fact]
     public async Task Order_in_delivery_can_be_cancelled_and_stock_returns()
     {
-        var (id, productId) = await NewOrderAsync("Hộp tre đan đựng trà", 2);
+        var (id, productId) = await NewOrderAsync("Hộp tre đan sơn bóng", 2);
         var stock = await app.StockAsync(productId);
         var staff = await AdminAsync();
         await SetAsync(staff, id, "Đang giao");

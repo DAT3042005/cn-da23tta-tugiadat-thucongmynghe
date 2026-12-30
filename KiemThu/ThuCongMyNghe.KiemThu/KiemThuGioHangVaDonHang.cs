@@ -12,20 +12,20 @@ public sealed class KiemThuGioHangVaDonHang(AppFactory app)
     {
         var client = app.NewClient();
         var hat = await app.ProductIdAsync("Nón lá bài thơ Huế");
-        var tray = await app.ProductIdAsync("Khay mây đan tròn hoa văn");
+        var tray = await app.ProductIdAsync("Khay tre đan tròn");
         await client.AddToCartAsync(hat, 2);
         await client.AddToCartAsync(tray);
         var cart = await client.GetStringAsync("/GioHang");
         Assert.Contains("Nón lá bài thơ Huế", cart);
         Assert.Contains($"name=\"qty[{hat}]\" value=\"2\"", cart);
-        Assert.Contains("Khay mây đan tròn hoa văn", cart);
+        Assert.Contains("Khay tre đan tròn", cart);
 
         await client.PostFormAsync("/GioHang", "/GioHang/CapNhat", new[] { new KeyValuePair<string, string>($"qty[{hat}]", "3"), new($"qty[{tray}]", "1") });
         Assert.Contains($"name=\"qty[{hat}]\" value=\"3\"", await client.GetStringAsync("/GioHang"));
 
         await client.PostFormAsync("/GioHang", $"/GioHang/Xoa/{tray}");
         cart = await client.GetStringAsync("/GioHang");
-        Assert.DoesNotContain("Khay mây đan tròn hoa văn", cart);
+        Assert.DoesNotContain("Khay tre đan tròn", cart);
         Assert.Contains("Nón lá bài thơ Huế", cart);
 
         await client.PostFormAsync("/GioHang", "/GioHang/XoaHet");
@@ -36,11 +36,11 @@ public sealed class KiemThuGioHangVaDonHang(AppFactory app)
     public async Task Out_of_stock_product_cannot_be_added()
     {
         var client = app.NewClient();
-        var vase = await app.ProductIdAsync("Lọ hoa gốm dáng tỏi");
+        var vase = await app.ProductIdAsync("Bình gốm hút lộc đắp nổi");
         var response = await client.PostFormAsync("/", "/GioHang/Them", new { id = vase, qty = 1 });
         var page = await client.FollowAsync(response);
         Assert.Contains("không còn hàng", page);
-        Assert.DoesNotContain("Lọ hoa gốm dáng tỏi", page);
+        Assert.DoesNotContain("Bình gốm hút lộc đắp nổi", page);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class KiemThuGioHangVaDonHang(AppFactory app)
     {
         var client = app.NewClient();
         await client.RegisterCustomerAsync();
-        var hanky = await app.ProductIdAsync("Khăn tay thêu viền ren");
+        var hanky = await app.ProductIdAsync("Tranh thêu mini chim bói cá");
         var stockBefore = await app.StockAsync(hanky);
         await client.AddToCartAsync(hanky, 2);
         // Định dạng số theo culture của máy (30.000 hoặc 30,000).
@@ -96,8 +96,8 @@ public sealed class KiemThuGioHangVaDonHang(AppFactory app)
     {
         var client = app.NewClient();
         await client.RegisterCustomerAsync();
-        var lamp = await app.ProductIdAsync("Chụp đèn tre đan dáng dài"); // 760.000₫
-        await client.AddToCartAsync(lamp, 2);
+        var trap = await app.ProductIdAsync("Lờ tre đan trang trí"); // 760.000₫
+        await client.AddToCartAsync(trap, 2);
         var orderId = await client.CheckoutAsync();
         var order = await app.WithDbAsync(db => db.Orders.Include(o => o.Shipment).SingleAsync(o => o.Id == orderId));
         Assert.Equal(1_520_000m, order.Total);
@@ -109,7 +109,7 @@ public sealed class KiemThuGioHangVaDonHang(AppFactory app)
     {
         var client = app.NewClient();
         await client.RegisterCustomerAsync();
-        var box = await app.ProductIdAsync("Hộp tre đan đựng trà");
+        var box = await app.ProductIdAsync("Hộp tre đan sơn bóng");
         var stockBefore = await app.StockAsync(box);
         await client.AddToCartAsync(box, 3);
         var orderId = await client.CheckoutAsync();
@@ -133,7 +133,7 @@ public sealed class KiemThuGioHangVaDonHang(AppFactory app)
     {
         var owner = app.NewClient();
         await owner.RegisterCustomerAsync();
-        await owner.AddToCartAsync(await app.ProductIdAsync("Túi cói đan tay quai vải"));
+        await owner.AddToCartAsync(await app.ProductIdAsync("Giỏ tre đan quai xách (2 chiếc)"));
         var orderId = await owner.CheckoutAsync();
 
         var stranger = app.NewClient();
@@ -159,11 +159,11 @@ public sealed class KiemThuGioHangVaDonHang(AppFactory app)
     {
         var client = app.NewClient();
         await client.RegisterCustomerAsync();
-        var mat = await app.ProductIdAsync("Thảm cói dệt tay trải sàn");
+        var mat = await app.ProductIdAsync("Chiếu cói dệt hoa văn");
         await client.AddToCartAsync(mat);
         var orderId = await client.CheckoutAsync();
         var page = await client.FollowAsync(await client.PostFormAsync($"/GioHang/ChiTietDonHang/{orderId}", $"/GioHang/DatLai/{orderId}"));
-        Assert.Contains("Thảm cói dệt tay trải sàn", page);
+        Assert.Contains("Chiếu cói dệt hoa văn", page);
         Assert.Contains($"name=\"qty[{mat}]\" value=\"1\"", page);
     }
 

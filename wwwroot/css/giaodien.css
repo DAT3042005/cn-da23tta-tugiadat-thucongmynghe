@@ -508,6 +508,10 @@ footer small {
     margin-top: 8px;
 }
 
+footer small a {
+    text-decoration: underline;
+}
+
 .page-wrap {
     max-width: 1120px;
     margin: 0 auto;

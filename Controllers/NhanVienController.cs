@@ -10,6 +10,8 @@ namespace ThuCongMyNghe.Controllers;
 [Authorize(Roles = "Admin,Employee")]
 public sealed class NhanVienController(ApplicationDbContext db) : Controller
 {
+    public const int MaxFeeReason = 90;
+
     public async Task<IActionResult> DonHang(string? q, string? status)
     {
         var query = db
@@ -76,9 +78,7 @@ public sealed class NhanVienController(ApplicationDbContext db) : Controller
         if (status == OrderWorkflow.Cancelled)
         {
             await XuLyDonHang.CancelAsync(db, order);
-            await db.SaveChangesAsync();
-            TempData["Notice"] = "Đã hủy đơn hàng và hoàn lại tồn kho.";
-            return RedirectToAction(nameof(ChiTietDonHang), new { id });
+            return await SaveOrderAsync(id, "Đã hủy đơn hàng và hoàn lại tồn kho.");
         }
 
         order.Status = status;
@@ -100,13 +100,16 @@ public sealed class NhanVienController(ApplicationDbContext db) : Controller
             payment.Status = "Đã thanh toán";
             payment.PaidAt = DateTime.UtcNow;
         }
-        await db.SaveChangesAsync();
-        TempData["Notice"] = $"Đã chuyển đơn sang “{status}”.";
-        return RedirectToAction(nameof(ChiTietDonHang), new { id });
+        return await SaveOrderAsync(id, $"Đã chuyển đơn sang “{status}”.");
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> CapNhatVanChuyen(int id, string? trackingCode, decimal fee)
+    public async Task<IActionResult> CapNhatVanChuyen(
+        int id,
+        string? trackingCode,
+        decimal? fee,
+        string? feeReason
+    )
     {
         var shipment = await db
             .Shipments.Include(x => x.Order)
@@ -118,25 +121,45 @@ public sealed class NhanVienController(ApplicationDbContext db) : Controller
             return NotFound();
         if (shipment.Order.Status == "Đã hủy")
             return BadRequest("Đơn đã hủy.");
-        if (fee < 0 || fee > 10_000_000)
+        if (!ModelState.IsValid || fee < 0 || fee > 10_000_000)
             return BadRequest("Phí giao hàng không hợp lệ.");
-        if (shipment.Order.Payment?.Status == "Đã thanh toán" && fee != shipment.Fee)
+        // Bước sau "Chờ xác nhận" thì form không gửi phí: giữ nguyên phí cũ.
+        var newFee = fee ?? shipment.Fee;
+        if (newFee != shipment.Fee)
         {
-            TempData["Error"] = "Không thể đổi phí của đơn đã thanh toán.";
-            return RedirectToAction(nameof(ChiTietDonHang), new { id });
+            feeReason = feeReason?.Trim();
+            var error =
+                OrderWorkflow.FeeBlockReason(shipment.Order)
+                ?? (
+                    string.IsNullOrEmpty(feeReason) ? "Vui lòng ghi lý do đổi phí giao hàng."
+                    : feeReason.Length > MaxFeeReason
+                        ? $"Lý do đổi phí tối đa {MaxFeeReason} ký tự."
+                    : null
+                );
+            if (error is not null)
+            {
+                TempData["Error"] = error;
+                return RedirectToAction(nameof(ChiTietDonHang), new { id });
+            }
+            // Khách thấy dòng này ở trang theo dõi đơn, khi đơn còn chờ xác nhận nên vẫn tự hủy được.
+            var note = OrderNote.WithFee(shipment.Order.Note, shipment.Fee, newFee, feeReason!);
+            if (note is null)
+            {
+                TempData["Error"] = "Ghi chú của đơn này đã dài, không đủ chỗ ghi lý do. Vui lòng viết lý do ngắn hơn.";
+                return RedirectToAction(nameof(ChiTietDonHang), new { id });
+            }
+            shipment.Order.Note = note;
         }
 
         await MarkHandledByMeAsync(shipment.Order);
         shipment.TrackingCode = string.IsNullOrWhiteSpace(trackingCode)
             ? null
             : trackingCode.Trim();
-        shipment.Fee = fee;
-        shipment.Order.Total = shipment.Order.Items.Sum(x => x.UnitPrice * x.Quantity) + fee;
+        shipment.Fee = newFee;
+        shipment.Order.Total = shipment.Order.Items.Sum(x => x.UnitPrice * x.Quantity) + newFee;
         if (shipment.Order.Payment is not null)
             shipment.Order.Payment.Amount = shipment.Order.Total;
-        await db.SaveChangesAsync();
-        TempData["Notice"] = "Đã cập nhật thông tin giao hàng và phí giao hàng.";
-        return RedirectToAction(nameof(ChiTietDonHang), new { id });
+        return await SaveOrderAsync(id, "Đã cập nhật thông tin giao hàng.");
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -162,8 +185,21 @@ public sealed class NhanVienController(ApplicationDbContext db) : Controller
             ? null
             : transactionCode.Trim();
         payment.PaidAt = DateTime.UtcNow;
-        await db.SaveChangesAsync();
-        TempData["Notice"] = "Đã xác nhận thanh toán.";
+        return await SaveOrderAsync(id, "Đã xác nhận thanh toán.");
+    }
+
+    /// <summary>Lưu thay đổi của đơn rồi về trang chi tiết. Đơn vừa bị người khác đổi thì không lưu gì và báo xem lại.</summary>
+    private async Task<IActionResult> SaveOrderAsync(int id, string notice)
+    {
+        try
+        {
+            await db.SaveChangesAsync();
+            TempData["Notice"] = notice;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            TempData["Error"] = XuLyDonHang.ConflictMessage;
+        }
         return RedirectToAction(nameof(ChiTietDonHang), new { id });
     }
 
@@ -177,5 +213,7 @@ public sealed class NhanVienController(ApplicationDbContext db) : Controller
             User.IsInRole("Admin") ? "Quản trị viên" : null
         );
         order.StaffId = me;
+        // Luôn ghi lại dòng DON_HANG để trạng thái và tổng tiền được so lại, kể cả khi chỉ đổi GIAO_HANG hoặc THANH_TOAN.
+        db.Entry(order).Property(x => x.StaffId).IsModified = true;
     }
 }

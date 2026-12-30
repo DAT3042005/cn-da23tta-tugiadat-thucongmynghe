@@ -17,7 +17,7 @@ public sealed class KiemThuNhanVienVaErd(AppFactory app)
     {
         var customer = app.NewClient();
         await customer.RegisterCustomerAsync("Lê Minh Châu");
-        await customer.AddToCartAsync(await app.ProductIdAsync("Hộp gỗ hương chạm khắc"));
+        await customer.AddToCartAsync(await app.ProductIdAsync("Hộp gỗ khảm trai"));
         var orderId = await customer.CheckoutAsync();
         Assert.Null(await app.WithDbAsync(db => db.Orders.Where(o => o.Id == orderId).Select(o => o.StaffId).SingleAsync()));
 
@@ -134,7 +134,7 @@ public sealed class KiemThuNhanVienVaErd(AppFactory app)
     {
         var customer = app.NewClient();
         await customer.RegisterCustomerAsync();
-        var id = await app.ProductIdAsync("Đĩa gốm men lam vẽ hoa");
+        var id = await app.ProductIdAsync("Đĩa gốm Chu Đậu vẽ cá");
         var before = await app.StockAsync(id);
         await customer.AddToCartAsync(id, 2);
         var orderId = await customer.CheckoutAsync();
@@ -174,7 +174,7 @@ public sealed class KiemThuNhanVienVaErd(AppFactory app)
     {
         var customer = app.NewClient();
         await customer.RegisterCustomerAsync();
-        await customer.AddToCartAsync(await app.ProductIdAsync("Bộ bát gốm men hỏa biến (2 chiếc)"));
+        await customer.AddToCartAsync(await app.ProductIdAsync("Bộ hũ gốm men lam có nắp (2 chiếc)"));
         var orderId = await customer.CheckoutAsync();
         // Giả lập đơn chuyển khoản đặt trước khi bỏ phương thức này.
         await app.WithDbAsync(db => db.Payments.Where(p => p.OrderId == orderId).ExecuteUpdateAsync(s => s.SetProperty(p => p.PaymentMethodId, PaymentMethod.BankTransfer).SetProperty(p => p.Status, "Chờ chuyển khoản")));

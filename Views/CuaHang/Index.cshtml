@@ -11,6 +11,7 @@
             ["category"] = Model.Category,
             ["material"] = Model.Material,
             ["purpose"] = Model.Purpose,
+            ["supplier"] = Model.Supplier,
             ["minPrice"] = Model.MinPrice?.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["maxPrice"] = Model.MaxPrice?.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["sort"] = Model.Sort == "newest" ? null : Model.Sort,
@@ -37,7 +38,7 @@
         <div class="hero-note"><b>100%</b> làm thủ công <i>·</i> Từ những nghệ nhân Việt</div>
     </div>
     <div class="hero-image">
-        <img src="/images/hero-thu-cong.jpg" alt="Không gian trưng bày đồ thủ công">
+        <img src="@TrangChuController.AnhTrangChu" alt="Ấm gốm mộc ở làng gốm Bát Tràng">
     </div>
     <div class="hero-stamp">TỪ ĐÔI TAY<br>NGƯỜI VIỆT <b>✳</b></div>
 </section>
@@ -88,6 +89,13 @@
                 <option value="@p.Name" selected="@(Model.Purpose == p.Name)">@p.Name</option>
             }
         </select>
+        <select name="supplier">
+            <option value="">Mọi nhà cung cấp</option>
+            @foreach (var s in Model.Suppliers)
+            {
+                <option value="@s" selected="@(Model.Supplier == s)">@s</option>
+            }
+        </select>
         <input class="price-filter" type="number" name="minPrice" min="0" value="@Model.MinPrice" placeholder="Giá từ">
         <input class="price-filter" type="number" name="maxPrice" min="0" value="@Model.MaxPrice" placeholder="Đến">
         <button class="button button-outline">Lọc sản phẩm</button>
@@ -101,6 +109,7 @@
             <input type="hidden" name="category" value="@Model.Category">
             <input type="hidden" name="material" value="@Model.Material">
             <input type="hidden" name="purpose" value="@Model.Purpose">
+            <input type="hidden" name="supplier" value="@Model.Supplier">
             <input type="hidden" name="minPrice" value="@Model.MinPrice">
             <input type="hidden" name="maxPrice" value="@Model.MaxPrice">
             <label class="check"><input type="checkbox" name="inStock" value="true" checked="@Model.InStock" onchange="this.form.submit()"> Chỉ hiện còn hàng</label>
@@ -119,7 +128,7 @@
         @foreach (var p in Model.Products)
         {
             var image = p.Images.OrderByDescending(x => x.IsPrimary).ThenBy(x => x.SortOrder).FirstOrDefault()?.Path
-                ?? "/images/hero-thu-cong.jpg";
+                ?? TrangChuController.AnhTrangChu;
             <article class="product-card">
                 <a asp-action="SanPham" asp-route-id="@p.Id" class="product-photo">
                     <img src="@image" alt="@p.Name" loading="lazy">

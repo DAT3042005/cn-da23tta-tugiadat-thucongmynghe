@@ -211,6 +211,65 @@ public static class NangCapErd
         IF COL_LENGTH(N'dbo.NGUOI_DUNG', N'DiaChi') IS NOT NULL
             ALTER TABLE dbo.NGUOI_DUNG DROP COLUMN DiaChi;
         """,
+        // ===== 7. Bỏ các cột ERD không có: PhienBan, LyDoDoiPhi (lý do đổi phí chuyển sang GhiChuDH) =====
+        """
+        IF COL_LENGTH(N'dbo.GIAO_HANG', N'LyDoDoiPhi') IS NOT NULL
+        BEGIN
+            EXEC (N'UPDATE d SET GhiChuDH = LEFT(ISNULL(d.GhiChuDH, N'''') + NCHAR(10) + N''Phí giao đổi'' + SUBSTRING(g.LyDoDoiPhi, 4, 255), 255)
+                    FROM dbo.DON_HANG d JOIN dbo.GIAO_HANG g ON g.MaDH = d.MaDH WHERE g.LyDoDoiPhi IS NOT NULL');
+            ALTER TABLE dbo.GIAO_HANG DROP COLUMN LyDoDoiPhi;
+        END
+        IF COL_LENGTH(N'dbo.DON_HANG', N'PhienBan') IS NOT NULL
+            ALTER TABLE dbo.DON_HANG DROP COLUMN PhienBan;
+        IF COL_LENGTH(N'dbo.SAN_PHAM', N'PhienBan') IS NOT NULL
+            ALTER TABLE dbo.SAN_PHAM DROP COLUMN PhienBan;
+        IF COL_LENGTH(N'dbo.SAN_PHAM', N'RowVersion') IS NOT NULL
+            ALTER TABLE dbo.SAN_PHAM DROP COLUMN [RowVersion];
+        """,
+        // ===== 8. Nhân viên đã nghỉ từ trước thì khóa tài khoản, giống lúc quản trị chọn "Đã nghỉ" =====
+        """
+        UPDATE u SET TrangThaiTK = N'Đã khóa', LockoutEnabled = 1, KhoaDen = '9999-12-31T23:59:59.9999999+00:00'
+        FROM dbo.NGUOI_DUNG u
+        JOIN dbo.NHAN_VIEN n ON n.MaND = u.MaND
+        WHERE n.TrangThaiLV = N'Đã nghỉ' AND u.TrangThaiTK <> N'Đã khóa'
+          AND EXISTS (SELECT 1 FROM dbo.NGUOI_DUNG_VAI_TRO ur
+                      JOIN dbo.VAI_TRO r ON r.MaVaiTro = ur.MaVaiTro
+                      WHERE ur.MaND = u.MaND AND r.TenVaiTro = N'Employee');
+        """,
+        // ===== 9. View và stored procedure cho báo cáo doanh thu (không thêm bảng hay cột) =====
+        """
+        CREATE OR ALTER VIEW dbo.vw_DonThuTien AS
+        -- Đơn đã thu tiền. Đơn cũ thiếu NgayTT thì lấy ngày đặt. Ngày giờ theo UTC.
+        SELECT d.MaDH, ISNULL(t.NgayTT, d.NgayDat) AS NgayThu, n.HoTen, d.TongTien,
+               ISNULL(g.PhiVanChuyen, 0) AS PhiGiao
+        FROM dbo.DON_HANG d
+        JOIN dbo.THANH_TOAN t ON t.MaDH = d.MaDH
+        JOIN dbo.NGUOI_DUNG n ON n.MaND = d.MaND
+        LEFT JOIN dbo.GIAO_HANG g ON g.MaDH = d.MaDH
+        WHERE t.TrangThaiTT = N'Đã thanh toán' AND d.TrangThaiDH <> N'Đã hủy';
+        """,
+        """
+        CREATE OR ALTER PROCEDURE dbo.usp_DoanhThuTheoKy
+            @TuNgay datetime2,      -- đầu kỳ, UTC
+            @DenNgay datetime2,     -- hết kỳ (không tính mốc này), UTC
+            @LechPhut int,          -- giờ địa phương lệch UTC bao nhiêu phút
+            @TheoNgay bit           -- 1: gộp theo ngày, 0: gộp theo tháng
+        AS
+        BEGIN
+            SET NOCOUNT ON;
+            SELECT k.Ky, COUNT(*) AS SoDon, SUM(k.TongTien - k.PhiGiao) AS TienHang, SUM(k.PhiGiao) AS PhiGiao
+            FROM (
+                SELECT v.TongTien, v.PhiGiao,
+                       CASE WHEN @TheoNgay = 1 THEN x.Ngay
+                            ELSE DATEFROMPARTS(YEAR(x.Ngay), MONTH(x.Ngay), 1) END AS Ky
+                FROM dbo.vw_DonThuTien v
+                CROSS APPLY (SELECT CAST(DATEADD(MINUTE, @LechPhut, v.NgayThu) AS date) AS Ngay) x
+                WHERE v.NgayThu >= @TuNgay AND v.NgayThu < @DenNgay
+            ) k
+            GROUP BY k.Ky
+            ORDER BY k.Ky;
+        END
+        """,
     ];
 
     public static async Task RunAsync(ApplicationDbContext db)

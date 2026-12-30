@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -92,6 +94,7 @@ public sealed class QuanTriController(
             new ProductInput
             {
                 Id = p.Id,
+                Fingerprint = p.Fingerprint(),
                 Name = p.Name,
                 CategoryId = p.CategoryId,
                 Price = p.Price,
@@ -132,6 +135,9 @@ public sealed class QuanTriController(
                 .FirstOrDefaultAsync(x => x.Id == input.Id);
             if (p is null)
                 return NotFound();
+            // Có đơn hàng hoặc người khác vừa sửa sản phẩm sau khi form được mở.
+            if (input.Fingerprint != p.Fingerprint())
+                ReportProductConflict(input, p.Stock, p.Fingerprint());
         }
         var uploads = (input.ImageFiles ?? []).Where(x => x.Length > 0).ToList();
         if (uploads.Any(x => x.Length > 5 * 1024 * 1024))
@@ -213,9 +219,40 @@ public sealed class QuanTriController(
                     }
                 );
         }
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Sản phẩm bị thay đổi đúng lúc đang lưu: bỏ ảnh vừa tải lên và cho kiểm tra lại.
+            foreach (var path in uploadedPaths)
+                DeleteUploadedFile(path);
+            db.ChangeTracker.Clear();
+            var current = await db
+                .Products.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == input.Id);
+            if (current is null)
+                return NotFound();
+            ReportProductConflict(input, current.Stock, current.Fingerprint());
+            return View("SanPham", input);
+        }
         TempData["Notice"] = "Đã lưu sản phẩm.";
         return RedirectToAction(nameof(DanhSachSanPham));
+    }
+
+    /// <summary>Báo sản phẩm đã bị thay đổi, đưa số tồn và mã tóm tắt mới nhất vào form; các ô khác giữ nguyên.</summary>
+    private void ReportProductConflict(ProductInput input, int stock, string fingerprint)
+    {
+        // Xóa giá trị cũ trong ModelState để form hiện giá trị mới.
+        ModelState.Remove(nameof(input.Stock));
+        ModelState.Remove(nameof(input.Fingerprint));
+        input.Stock = stock;
+        input.Fingerprint = fingerprint;
+        ModelState.AddModelError(
+            "",
+            $"Sản phẩm vừa được thay đổi trong lúc bạn đang sửa (có đơn hàng mới hoặc người khác đã lưu). Số lượng tồn hiện tại là {stock}. Vui lòng kiểm tra lại các ô rồi bấm lưu."
+        );
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -310,8 +347,8 @@ public sealed class QuanTriController(
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> ThemNhomSanPham(string name, string? description)
     {
-        if (string.IsNullOrWhiteSpace(name))
-            TempData["Error"] = "Vui lòng nhập tên nhóm.";
+        if (LookupError(name, description) is { } error)
+            TempData["Error"] = error;
         else if (await db.Categories.AnyAsync(x => x.Name == name.Trim()))
             TempData["Error"] = "Nhóm sản phẩm này đã tồn tại.";
         else
@@ -331,12 +368,17 @@ public sealed class QuanTriController(
         var x = await db.Categories.FindAsync(id);
         if (x is null)
             return NotFound();
-        if (string.IsNullOrWhiteSpace(name))
-            return BadRequest();
-        x.Name = name.Trim();
-        x.Description = description?.Trim();
-        await db.SaveChangesAsync();
-        TempData["Notice"] = "Đã lưu nhóm sản phẩm.";
+        if (LookupError(name, description) is { } error)
+            TempData["Error"] = error;
+        else if (await db.Categories.AnyAsync(c => c.Id != id && c.Name == name.Trim()))
+            TempData["Error"] = "Nhóm sản phẩm này đã tồn tại.";
+        else
+        {
+            x.Name = name.Trim();
+            x.Description = description?.Trim();
+            await db.SaveChangesAsync();
+            TempData["Notice"] = "Đã lưu nhóm sản phẩm.";
+        }
         return RedirectToAction(nameof(NhomSanPham));
     }
 
@@ -381,17 +423,24 @@ public sealed class QuanTriController(
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> ThemDanhMuc(string type, string name, string? description)
     {
-        if (!string.IsNullOrWhiteSpace(name))
+        if (type is not ("material" or "purpose"))
+            return BadRequest();
+        if (LookupError(name, description) is { } error)
+            TempData["Error"] = error;
+        else if (await LookupNameExistsAsync(type, 0, name))
+            TempData["Error"] = $"“{name.Trim()}” đã tồn tại.";
+        else
         {
             if (type == "material")
                 db.Materials.Add(
                     new Material { Name = name.Trim(), Description = Clean(description) }
                 );
-            else if (type == "purpose")
+            else
                 db.Purposes.Add(
                     new UsagePurpose { Name = name.Trim(), Description = Clean(description) }
                 );
             await db.SaveChangesAsync();
+            TempData["Notice"] = $"Đã thêm “{name.Trim()}”.";
         }
         return RedirectToAction(type == "material" ? nameof(ChatLieu) : nameof(MucDichSuDung));
     }
@@ -404,8 +453,17 @@ public sealed class QuanTriController(
         string? description
     )
     {
-        if (string.IsNullOrWhiteSpace(name))
+        if (type is not ("material" or "purpose"))
             return BadRequest();
+        var page = type == "material" ? nameof(ChatLieu) : nameof(MucDichSuDung);
+        var error = LookupError(name, description);
+        if (error is null && await LookupNameExistsAsync(type, id, name))
+            error = $"“{name.Trim()}” đã tồn tại.";
+        if (error is not null)
+        {
+            TempData["Error"] = error;
+            return RedirectToAction(page);
+        }
         if (type == "material")
         {
             var x = await db.Materials.FindAsync(id);
@@ -414,7 +472,7 @@ public sealed class QuanTriController(
             x.Name = name.Trim();
             x.Description = Clean(description);
         }
-        else if (type == "purpose")
+        else
         {
             var x = await db.Purposes.FindAsync(id);
             if (x is null)
@@ -422,10 +480,18 @@ public sealed class QuanTriController(
             x.Name = name.Trim();
             x.Description = Clean(description);
         }
-        else
-            return BadRequest();
         await db.SaveChangesAsync();
-        return RedirectToAction(type == "material" ? nameof(ChatLieu) : nameof(MucDichSuDung));
+        TempData["Notice"] = $"Đã lưu “{name.Trim()}”.";
+        return RedirectToAction(page);
+    }
+
+    /// <summary>Đã có chất liệu hoặc mục đích khác (khác mã <paramref name="id"/>) trùng tên chưa.</summary>
+    private Task<bool> LookupNameExistsAsync(string type, int id, string name)
+    {
+        var trimmed = name.Trim();
+        return type == "material"
+            ? db.Materials.AnyAsync(x => x.Id != id && x.Name == trimmed)
+            : db.Purposes.AnyAsync(x => x.Id != id && x.Name == trimmed);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -473,7 +539,7 @@ public sealed class QuanTriController(
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> ThemNhaCungCap(SupplierInput input)
     {
-        if (await SupplierErrorAsync(input) is { } error)
+        if (await SupplierErrorAsync(0, input) is { } error)
             TempData["Error"] = error;
         else
         {
@@ -492,7 +558,7 @@ public sealed class QuanTriController(
         var x = await db.Suppliers.FindAsync(id);
         if (x is null)
             return NotFound();
-        if (await SupplierErrorAsync(input) is { } error)
+        if (await SupplierErrorAsync(id, input) is { } error)
             TempData["Error"] = error;
         else
         {
@@ -515,10 +581,29 @@ public sealed class QuanTriController(
         return RedirectToAction(nameof(NhaCungCap));
     }
 
-    private async Task<string?> SupplierErrorAsync(SupplierInput input)
+    private async Task<string?> SupplierErrorAsync(int id, SupplierInput input)
     {
+        // Độ dài tối đa theo các cột của bảng NHA_CUNG_CAP.
         if (string.IsNullOrWhiteSpace(input.Name))
             return "Vui lòng nhập tên nhà cung cấp.";
+        var name = input.Name.Trim();
+        if (name.Length > 100)
+            return "Tên nhà cung cấp tối đa 100 ký tự.";
+        if (Clean(input.Email) is { } email)
+        {
+            if (email.Length > 100)
+                return "Email tối đa 100 ký tự.";
+            if (!new EmailAddressAttribute().IsValid(email))
+                return "Email chưa đúng định dạng.";
+        }
+        if (Clean(input.Phone) is { } phone && !Regex.IsMatch(phone, InputRules.PhonePattern))
+            return InputRules.PhoneMessage;
+        if (Clean(input.Address)?.Length > 255)
+            return "Địa chỉ tối đa 255 ký tự.";
+        if (Clean(input.Note)?.Length > 255)
+            return "Ghi chú tối đa 255 ký tự.";
+        if (await db.Suppliers.AnyAsync(x => x.Id != id && x.Name == name))
+            return "Nhà cung cấp này đã tồn tại.";
         if (!await db.Countries.AnyAsync(c => c.Id == input.CountryId))
             return "Vui lòng chọn quốc gia.";
         if (input.WardId is not null && !await db.Wards.AnyAsync(w => w.Id == input.WardId))
@@ -551,6 +636,8 @@ public sealed class QuanTriController(
     {
         if (string.IsNullOrWhiteSpace(name) || !ProvinceTypes.Contains(type))
             TempData["Error"] = "Vui lòng nhập tên và chọn loại tỉnh/thành.";
+        else if (LookupError(name, null) is { } error)
+            TempData["Error"] = error;
         else if (await db.Provinces.AnyAsync(x => x.Name == name.Trim()))
             TempData["Error"] = "Tỉnh/thành này đã có.";
         else
@@ -570,12 +657,19 @@ public sealed class QuanTriController(
         var x = await db.Provinces.FindAsync(id);
         if (x is null)
             return NotFound();
-        if (string.IsNullOrWhiteSpace(name) || !ProvinceTypes.Contains(type))
+        if (!ProvinceTypes.Contains(type))
             return BadRequest();
-        x.Name = name.Trim();
-        x.Type = type;
-        await db.SaveChangesAsync();
-        TempData["Notice"] = "Đã lưu tỉnh/thành.";
+        if (LookupError(name, null) is { } error)
+            TempData["Error"] = error;
+        else if (await db.Provinces.AnyAsync(p => p.Id != id && p.Name == name.Trim()))
+            TempData["Error"] = "Tỉnh/thành này đã có.";
+        else
+        {
+            x.Name = name.Trim();
+            x.Type = type;
+            await db.SaveChangesAsync();
+            TempData["Notice"] = "Đã lưu tỉnh/thành.";
+        }
         return RedirectToAction(nameof(TinhThanh), new { id });
     }
 
@@ -603,6 +697,8 @@ public sealed class QuanTriController(
             return NotFound();
         if (string.IsNullOrWhiteSpace(name) || !WardTypes.Contains(type))
             TempData["Error"] = "Vui lòng nhập tên và chọn loại phường/xã.";
+        else if (LookupError(name, null) is { } error)
+            TempData["Error"] = error;
         else if (
             await db.Wards.AnyAsync(x =>
                 x.ProvinceId == provinceId && x.Name == name.Trim() && x.Type == type
@@ -631,12 +727,26 @@ public sealed class QuanTriController(
         var x = await db.Wards.FindAsync(id);
         if (x is null)
             return NotFound();
-        if (string.IsNullOrWhiteSpace(name) || !WardTypes.Contains(type))
+        if (!WardTypes.Contains(type))
             return BadRequest();
-        x.Name = name.Trim();
-        x.Type = type;
-        await db.SaveChangesAsync();
-        TempData["Notice"] = "Đã lưu phường/xã.";
+        if (LookupError(name, null) is { } error)
+            TempData["Error"] = error;
+        else if (
+            await db.Wards.AnyAsync(w =>
+                w.Id != id
+                && w.ProvinceId == x.ProvinceId
+                && w.Name == name.Trim()
+                && w.Type == type
+            )
+        )
+            TempData["Error"] = "Phường/xã này đã có.";
+        else
+        {
+            x.Name = name.Trim();
+            x.Type = type;
+            await db.SaveChangesAsync();
+            TempData["Notice"] = "Đã lưu phường/xã.";
+        }
         return RedirectToAction(nameof(TinhThanh), new { id = x.ProvinceId });
     }
 
@@ -673,8 +783,10 @@ public sealed class QuanTriController(
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> ThemQuocGia(string name, string? isoCode)
     {
-        if (string.IsNullOrWhiteSpace(name))
-            TempData["Error"] = "Vui lòng nhập tên quốc gia.";
+        if (LookupError(name, null) is { } error)
+            TempData["Error"] = error;
+        else if (Clean(isoCode)?.Length > 10)
+            TempData["Error"] = "Mã ISO tối đa 10 ký tự.";
         else if (await db.Countries.AnyAsync(x => x.Name == name.Trim()))
             TempData["Error"] = "Quốc gia này đã có.";
         else
@@ -694,12 +806,19 @@ public sealed class QuanTriController(
         var x = await db.Countries.FindAsync(id);
         if (x is null)
             return NotFound();
-        if (string.IsNullOrWhiteSpace(name))
-            return BadRequest();
-        x.Name = name.Trim();
-        x.IsoCode = Clean(isoCode)?.ToUpperInvariant();
-        await db.SaveChangesAsync();
-        TempData["Notice"] = "Đã lưu quốc gia.";
+        if (LookupError(name, null) is { } error)
+            TempData["Error"] = error;
+        else if (Clean(isoCode)?.Length > 10)
+            TempData["Error"] = "Mã ISO tối đa 10 ký tự.";
+        else if (await db.Countries.AnyAsync(c => c.Id != id && c.Name == name.Trim()))
+            TempData["Error"] = "Quốc gia này đã có.";
+        else
+        {
+            x.Name = name.Trim();
+            x.IsoCode = Clean(isoCode)?.ToUpperInvariant();
+            await db.SaveChangesAsync();
+            TempData["Notice"] = "Đã lưu quốc gia.";
+        }
         return RedirectToAction(nameof(QuocGia));
     }
 
@@ -735,17 +854,38 @@ public sealed class QuanTriController(
         var x = await db.PaymentMethods.FindAsync(id);
         if (x is null)
             return NotFound();
-        if (string.IsNullOrWhiteSpace(name))
-            return BadRequest();
-        x.Name = name.Trim();
-        x.Description = Clean(description);
-        await db.SaveChangesAsync();
-        TempData["Notice"] = "Đã lưu phương thức thanh toán.";
+        // Hai cột này ngắn hơn các danh mục khác: tên 50 ký tự, mô tả 100 ký tự.
+        if (LookupError(name, description, 50, 100) is { } error)
+            TempData["Error"] = error;
+        else
+        {
+            x.Name = name.Trim();
+            x.Description = Clean(description);
+            await db.SaveChangesAsync();
+            TempData["Notice"] = "Đã lưu phương thức thanh toán.";
+        }
         return RedirectToAction(nameof(PhuongThucThanhToan));
     }
 
     public static readonly string[] ProvinceTypes = ["Thành phố", "Tỉnh"];
     public static readonly string[] WardTypes = ["Phường", "Xã", "Đặc khu"];
+
+    /// <summary>Kiểm tra tên và mô tả của các danh mục; trả về câu báo lỗi, hoặc null nếu hợp lệ.</summary>
+    private static string? LookupError(
+        string? name,
+        string? description,
+        int maxName = 100,
+        int maxDescription = 255
+    )
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return "Vui lòng nhập tên.";
+        if (name.Trim().Length > maxName)
+            return $"Tên tối đa {maxName} ký tự.";
+        if (description?.Trim().Length > maxDescription)
+            return $"Mô tả tối đa {maxDescription} ký tự.";
+        return null;
+    }
 
     private static string? Clean(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
@@ -855,6 +995,16 @@ public sealed class QuanTriController(
         await users.RemoveFromRolesAsync(user, current);
         await users.AddToRoleAsync(user, role);
         await ApplyProfilesAsync(user.Id, role, null);
+        // Từ khách hàng quay lại làm nhân viên thì tính là đang làm việc.
+        if (
+            role != "Customer"
+            && !current.Any(r => r is "Admin" or "Employee")
+            && await db.Staff.FindAsync(user.Id) is { } staff
+        )
+        {
+            staff.WorkStatus = Working;
+            await db.SaveChangesAsync();
+        }
         await users.UpdateSecurityStampAsync(user);
         TempData["Notice"] = $"Đã đổi vai trò của {user.Email} thành {role}.";
         return RedirectToAction(nameof(NguoiDung));
@@ -873,22 +1023,44 @@ public sealed class QuanTriController(
         }
         if (await users.IsLockedOutAsync(user))
         {
-            // TrangThaiTK đi cùng việc khóa/mở khóa.
-            user.AccountStatus = AccountStatuses.Active;
-            await users.SetLockoutEndDateAsync(user, null);
-            await users.ResetAccessFailedCountAsync(user);
+            if (
+                await IsStaffRoleAsync(user)
+                && await db.Staff.AnyAsync(x => x.UserId == userId && x.WorkStatus == Resigned)
+            )
+            {
+                TempData["Error"] =
+                    "Nhân viên này đã nghỉ. Hãy đổi trạng thái làm việc, tài khoản sẽ tự mở khóa.";
+                return RedirectToAction(nameof(NguoiDung));
+            }
+            await UnlockAsync(user);
             TempData["Notice"] = $"Đã mở khóa {user.Email}.";
         }
         else
         {
-            user.AccountStatus = AccountStatuses.Locked;
-            await users.SetLockoutEnabledAsync(user, true);
-            await users.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
-            await users.UpdateSecurityStampAsync(user);
+            await LockAsync(user);
             TempData["Notice"] = $"Đã khóa {user.Email}.";
         }
         return RedirectToAction(nameof(NguoiDung));
     }
+
+    // TrangThaiTK đi cùng việc khóa/mở khóa.
+    private async Task LockAsync(ApplicationUser user)
+    {
+        user.AccountStatus = AccountStatuses.Locked;
+        await users.SetLockoutEnabledAsync(user, true);
+        await users.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
+        await users.UpdateSecurityStampAsync(user);
+    }
+
+    private async Task UnlockAsync(ApplicationUser user)
+    {
+        user.AccountStatus = AccountStatuses.Active;
+        await users.SetLockoutEndDateAsync(user, null);
+        await users.ResetAccessFailedCountAsync(user);
+    }
+
+    private async Task<bool> IsStaffRoleAsync(ApplicationUser user) =>
+        await users.IsInRoleAsync(user, "Admin") || await users.IsInRoleAsync(user, "Employee");
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> SuaNhanVien(string userId, string position, string workStatus)
@@ -898,14 +1070,38 @@ public sealed class QuanTriController(
             return NotFound();
         if (string.IsNullOrWhiteSpace(position) || !WorkStatuses.Contains(workStatus))
             return BadRequest();
+        if (workStatus == Resigned && userId == users.GetUserId(User))
+        {
+            TempData["Error"] = "Không thể tự chuyển mình sang đã nghỉ.";
+            return RedirectToAction(nameof(NguoiDung));
+        }
+        var wasResigned = staff.WorkStatus == Resigned;
         staff.Position = position.Trim();
         staff.WorkStatus = workStatus;
         await db.SaveChangesAsync();
         TempData["Notice"] = "Đã lưu thông tin nhân viên.";
+        // Người đã nghỉ không đăng nhập và xử lý đơn được nữa; đi làm lại thì mở khóa.
+        var user = await users.FindByIdAsync(userId);
+        if (user is not null && await IsStaffRoleAsync(user))
+        {
+            if (workStatus == Resigned)
+            {
+                await LockAsync(user);
+                TempData["Notice"] = $"Đã lưu thông tin nhân viên và khóa tài khoản {user.Email}.";
+            }
+            else if (wasResigned)
+            {
+                await UnlockAsync(user);
+                TempData["Notice"] =
+                    $"Đã lưu thông tin nhân viên và mở khóa tài khoản {user.Email}.";
+            }
+        }
         return RedirectToAction(nameof(NguoiDung));
     }
 
-    public static readonly string[] WorkStatuses = ["Đang làm việc", "Tạm nghỉ", "Đã nghỉ"];
+    private const string Working = "Đang làm việc",
+        Resigned = "Đã nghỉ";
+    public static readonly string[] WorkStatuses = [Working, "Tạm nghỉ", Resigned];
 
     /// <summary>
     /// Vai trò Customer cần dòng KHACH_HANG; Admin/Employee cần dòng NHAN_VIEN.
@@ -917,7 +1113,7 @@ public sealed class QuanTriController(
         {
             await HoSoNguoiDung.EnsureCustomerAsync(db, userId);
             if (await db.Staff.FindAsync(userId) is { } staff)
-                staff.WorkStatus = "Đã nghỉ";
+                staff.WorkStatus = Resigned;
         }
         else
             await HoSoNguoiDung.EnsureStaffAsync(
@@ -974,16 +1170,37 @@ public sealed class QuanTriController(
             .Take(10)
             .Select(x => new TopProductRow(x.ProductId, x.ProductName, x.Quantity, x.Revenue))
             .ToListAsync();
-        var paid = orders
-            .Where(x => x.Status != "Đã hủy" && x.Payment?.Status == "Đã thanh toán")
-            .ToList();
+        // Doanh thu tính theo ngày thu tiền (NgayTT), không theo ngày đặt:
+        // đơn đặt cuối tháng này, thu tiền tháng sau thì thuộc tháng sau, doanh thu đã in không bị đổi.
+        var paid = await db
+            .Database.SqlQuery<PaidOrderRow>(
+                $"""
+                SELECT MaDH AS OrderId, NgayThu AS PaidAt, HoTen AS Customer, TongTien AS Total, PhiGiao AS Fee
+                FROM dbo.vw_DonThuTien
+                WHERE NgayThu >= {startUtc} AND NgayThu < {endUtc}
+                """
+            )
+            .OrderByDescending(x => x.PaidAt)
+            .ToListAsync();
+        // Số liệu biểu đồ: xem một tháng thì gộp theo ngày, xem quý hoặc năm thì gộp theo tháng.
+        var byDay = month is not null;
+        var offset = (int)TimeZoneInfo.Local.GetUtcOffset(start).TotalMinutes;
+        var periods = await db
+            .Database.SqlQuery<RevenuePeriodRow>(
+                $"EXEC dbo.usp_DoanhThuTheoKy @TuNgay = {startUtc}, @DenNgay = {endUtc}, @LechPhut = {offset}, @TheoNgay = {byDay}"
+            )
+            .ToListAsync();
+        var chart = new List<RevenuePeriodRow>();
+        for (var day = start; day < end; day = byDay ? day.AddDays(1) : day.AddMonths(1))
+            chart.Add(periods.FirstOrDefault(x => x.Ky == day) ?? new RevenuePeriodRow(day, 0, 0, 0));
         return View(
-            new ReportViewModel(start, end, orders, paid.Count, paid.Sum(x => x.Total))
+            new ReportViewModel(start, end, orders, paid)
             {
                 Year = selectedYear,
                 Quarter = quarter,
                 Month = month,
                 TopProducts = top,
+                Chart = chart,
                 StatusCounts = orders
                     .GroupBy(o => o.Status)
                     .ToDictionary(g => g.Key, g => g.Count()),
@@ -998,7 +1215,7 @@ public sealed class QuanTriController(
                 [',', ';', '\n'],
                 StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
             )
-            .Select(x => System.Text.RegularExpressions.Regex.Replace(x, @"\s+", " "))
+            .Select(x => Regex.Replace(x, @"\s+", " "))
             .Where(x => x.Length > 0)
             .DistinctBy(x => x.ToLowerInvariant())
             .ToList();
@@ -1103,18 +1320,53 @@ public sealed record LookupPageModel(string Title, IReadOnlyList<LookupRow> Item
 
 public sealed record TopProductRow(int ProductId, string Name, int Quantity, decimal Revenue);
 
+/// <summary>Đơn đã thu tiền trong kỳ báo cáo. Total gồm cả phí giao (Fee).</summary>
+public sealed record PaidOrderRow(
+    int OrderId,
+    DateTime PaidAt,
+    string Customer,
+    decimal Total,
+    decimal Fee
+);
+
+/// <summary>Một cột của biểu đồ, lấy từ usp_DoanhThuTheoKy: một ngày hoặc một tháng.</summary>
+public sealed record RevenuePeriodRow(DateTime Ky, int SoDon, decimal TienHang, decimal PhiGiao)
+{
+    public decimal DoanhThu => TienHang + PhiGiao;
+}
+
 public sealed record ReportViewModel(
     DateTime Start,
     DateTime End,
     IReadOnlyList<CustomerOrder> Orders,
-    int PaidCount,
-    decimal Revenue
+    IReadOnlyList<PaidOrderRow> PaidOrders
 )
 {
+    public decimal Revenue => PaidOrders.Sum(x => x.Total);
+    public decimal ShippingFees => PaidOrders.Sum(x => x.Fee);
+    public decimal GoodsRevenue => Revenue - ShippingFees;
     public int Year { get; init; }
     public int? Quarter { get; init; }
     public int? Month { get; init; }
     public IReadOnlyList<TopProductRow> TopProducts { get; init; } = [];
+    public IReadOnlyList<RevenuePeriodRow> Chart { get; init; } = [];
+    public string PeriodName(RevenuePeriodRow row) =>
+        Month is null ? $"Tháng {row.Ky:M/yyyy}" : $"Ngày {row.Ky:dd/MM/yyyy}";
+
+    /// <summary>Mức cao nhất của trục, làm tròn lên 1, 2, 4, 5 hoặc 10 lần lũy thừa của 10 để chia đôi vẫn chẵn.</summary>
+    public decimal ChartTop
+    {
+        get
+        {
+            var max = Chart.Count == 0 ? 0 : Chart.Max(x => x.DoanhThu);
+            if (max <= 0)
+                return 0;
+            var unit = 1m;
+            while (unit * 10 <= max)
+                unit *= 10;
+            return new[] { 1m, 2m, 4m, 5m, 10m }.First(x => x * unit >= max) * unit;
+        }
+    }
     public IReadOnlyDictionary<string, int> StatusCounts { get; init; } =
         new Dictionary<string, int>();
 }

@@ -150,8 +150,7 @@ public static class LuocDoTiengViet
             ("Weight", "TrongLuong"),
             ("Origin", "XuatXu"),
             ("Status", "TrangThaiSP"),
-            ("CreatedAt", "NgayTaoSP"),
-            ("RowVersion", "PhienBan")
+            ("CreatedAt", "NgayTaoSP")
         ),
         Map<ProductImage>(
             "ProductImages",

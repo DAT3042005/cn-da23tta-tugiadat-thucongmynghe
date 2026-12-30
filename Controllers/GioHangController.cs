@@ -25,31 +25,58 @@ public sealed class GioHangController(
     private void SaveCart(Dictionary<int, int> cart) =>
         HttpContext.Session.SetString(CartKey, JsonSerializer.Serialize(cart));
 
-    private async Task<List<CartItem>> ItemsAsync()
+    private void ClearCart() => HttpContext.Session.Remove(CartKey);
+
+    /// <summary>
+    /// Đọc giỏ theo giá và tồn kho mới nhất. Món hết hàng hoặc ngừng bán bị bỏ khỏi giỏ, món vượt tồn kho bị giảm số lượng;
+    /// mỗi thay đổi có một câu trong Changes để báo cho khách.
+    /// </summary>
+    private async Task<(List<CartItem> Items, List<string> Changes)> LoadCartAsync()
     {
         var cart = Cart;
+        var ids = cart.Keys.ToArray();
+        // AsNoTracking: lúc đặt hàng, sản phẩm được đọc lại từ CSDL trong transaction chứ không lấy bản đã đọc ở đây.
         var products = await db
-            .Products.Where(p => cart.Keys.Contains(p.Id) && p.Status == "Active")
+            .Products.AsNoTracking()
+            .Where(p => ids.Contains(p.Id))
             .Include(p => p.Category)
             .Include(p => p.Images)
+            .OrderBy(p => p.Id)
             .ToListAsync();
-        return products
-            .Select(p => new CartItem
+        var items = new List<CartItem>();
+        var changes = new List<string>();
+        foreach (var p in products)
+        {
+            var wanted = cart[p.Id];
+            if (wanted < 1)
+                continue;
+            if (p.Status != "Active")
+                changes.Add($"“{p.Name}” đã ngừng bán nên được bỏ khỏi giỏ.");
+            else if (p.Stock < 1)
+                changes.Add($"“{p.Name}” đã hết hàng nên được bỏ khỏi giỏ.");
+            else
             {
-                Product = p,
-                Quantity = Math.Min(cart.GetValueOrDefault(p.Id), p.Stock),
-            })
-            .Where(x => x.Quantity > 0)
-            .ToList();
+                if (wanted > p.Stock)
+                    changes.Add(
+                        $"“{p.Name}” chỉ còn {p.Stock} sản phẩm, số lượng trong giỏ đã giảm từ {wanted} xuống {p.Stock}."
+                    );
+                items.Add(new CartItem { Product = p, Quantity = Math.Min(wanted, p.Stock) });
+            }
+        }
+        return (items, changes);
     }
 
-    public async Task<IActionResult> Index() => View(await ItemsAsync());
+    private void SaveCart(IEnumerable<CartItem> items) =>
+        SaveCart(items.ToDictionary(x => x.Product.Id, x => x.Quantity));
 
-    // Báo cho khách biết khi số lượng bị giảm theo tồn kho hoặc theo giới hạn mỗi món
-    private static string LimitNotice(Product p) =>
-        p.Stock < MaxPerItem
-            ? $"“{p.Name}” chỉ còn {p.Stock} sản phẩm, giỏ hàng giữ tối đa {p.Stock}."
-            : $"Mỗi sản phẩm được mua tối đa {MaxPerItem} cái, giỏ hàng giữ {MaxPerItem} “{p.Name}”.";
+    public async Task<IActionResult> Index()
+    {
+        var (items, changes) = await LoadCartAsync();
+        if (changes.Count > 0)
+            SaveCart(items); // lưu lại để chỉ báo một lần
+        ViewBag.CartChanges = changes;
+        return View(items);
+    }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Them(int id, int qty = 1, string? returnUrl = null)
@@ -59,11 +86,16 @@ public sealed class GioHangController(
         {
             var cart = Cart;
             var limit = Math.Min(p.Stock, MaxPerItem);
-            var wanted = cart.GetValueOrDefault(id) + (long)Math.Max(qty, 1);
+            var wanted = (long)cart.GetValueOrDefault(id) + Math.Max(qty, 1);
             cart[id] = (int)Math.Min(limit, wanted);
             SaveCart(cart);
-            TempData["Notice"] =
-                wanted > limit ? LimitNotice(p) : $"Đã thêm “{p.Name}” vào giỏ hàng.";
+            if (wanted <= limit)
+                TempData["Notice"] = $"Đã thêm “{p.Name}” vào giỏ hàng.";
+            else
+                TempData["Notice"] =
+                    p.Stock < MaxPerItem
+                        ? $"“{p.Name}” chỉ còn {p.Stock} sản phẩm nên giỏ hàng chỉ giữ {limit}."
+                        : $"Mỗi sản phẩm được mua tối đa {MaxPerItem} cái nên giỏ hàng chỉ giữ {limit} “{p.Name}”.";
         }
         else
             TempData["Error"] = "Sản phẩm hiện không còn hàng.";
@@ -76,21 +108,22 @@ public sealed class GioHangController(
     public async Task<IActionResult> CapNhat(Dictionary<int, int> qty)
     {
         var cart = Cart;
-        var limited = new List<string>();
+        var overMax = false;
         foreach (var (id, amount) in qty)
         {
             if (amount < 1)
                 cart.Remove(id);
             else if (await db.Products.FindAsync(id) is { Status: "Active" } p)
             {
-                cart[id] = Math.Min(p.Stock, Math.Min(amount, MaxPerItem));
-                if (cart[id] < amount)
-                    limited.Add(LimitNotice(p));
+                // Vượt tồn kho thì trang giỏ hàng (Index) sẽ giảm số lượng và báo cho khách.
+                cart[id] = Math.Min(amount, MaxPerItem);
+                overMax |= amount > MaxPerItem && p.Stock >= MaxPerItem;
             }
         }
         SaveCart(cart);
-        TempData["Notice"] =
-            limited.Count > 0 ? string.Join(" ", limited) : "Đã cập nhật giỏ hàng.";
+        TempData["Notice"] = overMax
+            ? $"Đã cập nhật giỏ hàng. Mỗi sản phẩm được mua tối đa {MaxPerItem} cái."
+            : "Đã cập nhật giỏ hàng.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -109,7 +142,7 @@ public sealed class GioHangController(
     [HttpPost, ValidateAntiForgeryToken]
     public IActionResult XoaHet()
     {
-        SaveCart([]);
+        ClearCart();
         TempData["Notice"] = "Đã xóa toàn bộ giỏ hàng.";
         return RedirectToAction(nameof(Index));
     }
@@ -117,9 +150,10 @@ public sealed class GioHangController(
     [Authorize, HttpGet]
     public async Task<IActionResult> DatHang()
     {
-        var items = await ItemsAsync();
+        var (items, changes) = await LoadCartAsync();
         if (items.Count == 0)
             return RedirectToAction(nameof(Index));
+        ReportCartChanges(items, changes);
         var user = await users.GetUserAsync(User);
         // Điền sẵn địa chỉ của lần giao hàng gần nhất (nếu có).
         var last = await db
@@ -162,9 +196,11 @@ public sealed class GioHangController(
             ModelState.AddModelError(nameof(customer.WardId), "Phường/xã không hợp lệ.");
         if (ward is not null)
             customer.ProvinceId = ward.ProvinceId;
-        var items = await ItemsAsync();
+        var (items, changes) = await LoadCartAsync();
         if (items.Count == 0)
             return RedirectToAction(nameof(Index));
+        // Số lượng vừa bị giảm thì cho khách xem lại, không tự đặt đơn khác với trang khách đang thấy.
+        ReportCartChanges(items, changes);
         if (!ModelState.IsValid)
             return View(await CheckoutModelAsync(items, customer));
         await using var transaction = await db.Database.BeginTransactionAsync();
@@ -183,11 +219,15 @@ public sealed class GioHangController(
             )
             {
                 await transaction.RollbackAsync();
+                (items, changes) = await LoadCartAsync();
+                if (items.Count == 0)
+                    return RedirectToAction(nameof(Index));
                 ModelState.AddModelError(
                     "",
-                    "Có sản phẩm vừa hết hàng. Vui lòng cập nhật giỏ hàng."
+                    "Có sản phẩm vừa hết hàng. Vui lòng kiểm tra lại đơn hàng."
                 );
-                return View(await CheckoutModelAsync(await ItemsAsync(), customer));
+                ReportCartChanges(items, changes);
+                return View(await CheckoutModelAsync(items, customer));
             }
             // Người đặt hàng phải là một KHACH_HANG (quan hệ DAT trong ERD).
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -198,7 +238,10 @@ public sealed class GioHangController(
             {
                 CustomerId = userId,
                 Total = subtotal + fee,
-                Note = customer.Note?.Trim(),
+                // Gộp về một dòng, vì dòng thứ hai của GhiChuDH dành cho lý do đổi phí giao.
+                Note = string.IsNullOrWhiteSpace(customer.Note)
+                    ? null
+                    : string.Join(' ', customer.Note.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)),
             };
             foreach (var item in items)
             {
@@ -232,7 +275,7 @@ public sealed class GioHangController(
             db.Orders.Add(order);
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
-            SaveCart([]);
+            ClearCart();
             TempData["Notice"] = "Đặt hàng thành công! Cảm ơn bạn đã ủng hộ Mộc Việt.";
             return RedirectToAction(nameof(ChiTietDonHang), new { id = order.Id });
         }
@@ -242,6 +285,16 @@ public sealed class GioHangController(
             ModelState.AddModelError("", "Chưa lưu được đơn hàng. Vui lòng thử lại.");
             return View(await CheckoutModelAsync(items, customer));
         }
+    }
+
+    /// <summary>Lưu giỏ đã điều chỉnh và hiện từng thay đổi trên trang đặt hàng.</summary>
+    private void ReportCartChanges(List<CartItem> items, List<string> changes)
+    {
+        if (changes.Count == 0)
+            return;
+        SaveCart(items);
+        foreach (var change in changes)
+            ModelState.AddModelError("", change);
     }
 
     /// <summary>Gói dữ liệu cho trang đặt hàng: giỏ hàng, tỉnh/thành kèm phường/xã, phương thức thanh toán.</summary>
@@ -324,8 +377,16 @@ public sealed class GioHangController(
             return RedirectToAction(nameof(ChiTietDonHang), new { id });
         }
         await XuLyDonHang.CancelAsync(db, order);
-        await db.SaveChangesAsync();
-        TempData["Notice"] = "Đã hủy đơn hàng.";
+        try
+        {
+            await db.SaveChangesAsync();
+            TempData["Notice"] = "Đã hủy đơn hàng.";
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Nhân viên vừa xử lý đơn này: không lưu gì, để khách xem lại trạng thái mới.
+            TempData["Error"] = XuLyDonHang.ConflictMessage;
+        }
         return RedirectToAction(nameof(ChiTietDonHang), new { id });
     }
 
@@ -347,13 +408,13 @@ public sealed class GioHangController(
             .ToDictionaryAsync(p => p.Id);
         var cart = Cart;
         var added = 0;
+        var reduced = false;
         foreach (var item in items)
             if (products.TryGetValue(item.ProductId, out var p))
             {
-                cart[p.Id] = Math.Min(
-                    Math.Min(p.Stock, MaxPerItem),
-                    cart.GetValueOrDefault(p.Id) + item.Quantity
-                );
+                var wanted = cart.GetValueOrDefault(p.Id) + item.Quantity;
+                cart[p.Id] = Math.Min(Math.Min(p.Stock, MaxPerItem), wanted);
+                reduced |= cart[p.Id] < wanted;
                 added++;
             }
         SaveCart(cart);
@@ -361,9 +422,16 @@ public sealed class GioHangController(
             TempData["Error"] = "Các sản phẩm trong đơn này hiện không còn bán.";
         else
             TempData["Notice"] =
-                added < items.Count
-                    ? "Đã thêm vào giỏ các sản phẩm còn hàng; một số sản phẩm đã ngừng bán hoặc hết hàng."
-                    : "Đã thêm lại các sản phẩm vào giỏ hàng.";
+                (
+                    added < items.Count
+                        ? "Đã thêm vào giỏ các sản phẩm còn hàng; một số sản phẩm đã ngừng bán hoặc hết hàng."
+                        : "Đã thêm lại các sản phẩm vào giỏ hàng."
+                )
+                + (
+                    reduced
+                        ? $" Có sản phẩm bị giảm số lượng vì không đủ hàng hoặc quá {MaxPerItem} cái."
+                        : ""
+                );
         return RedirectToAction(nameof(Index));
     }
 }

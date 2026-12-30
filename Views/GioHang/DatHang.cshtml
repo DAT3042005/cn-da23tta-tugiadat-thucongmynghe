@@ -54,7 +54,7 @@
             </label>
             <label>
                 Ghi chú
-                <textarea asp-for="Customer.Note" maxlength="255"></textarea>
+                <textarea asp-for="Customer.Note" maxlength="@OrderNote.MaxCustomerNote"></textarea>
             </label>
             @* Phương thức thanh toán lấy từ bảng PHUONG_THUC_TT *@
             <div class="payment-method">

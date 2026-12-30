@@ -18,7 +18,11 @@ public static class KhoiTaoDuLieu
         string? Size = null,
         decimal? Weight = null,
         string Origin = "Việt Nam",
-        string? LegacyName = null
+        string? LegacyName = null,
+        string? MislabeledName = null,
+        string? MismatchedImage = null,
+        string? PreviousName = null,
+        string? PreviousImage = null
     );
 
     // Bộ sản phẩm ban đầu: chỉ thêm khi database còn trống.
@@ -29,20 +33,23 @@ public static class KhoiTaoDuLieu
             "Gốm sứ",
             485000m,
             12,
-            "Gốm Bát Tràng",
+            "Gốm Chu Đậu",
             "Trang trí",
-            "Bình gốm thủ công với họa tiết vẽ tay xanh lam, phù hợp trang trí phòng khách hoặc làm quà tặng.",
-            "/images/binh-gom.jpg"
+            "Bình gốm Chu Đậu miệng loe, vẽ tay hoa sen bằng men lam trên nền men ngà; phù hợp cắm hoa, trang trí phòng khách hoặc làm quà tặng.",
+            "/images/catalog/binh-gom-chu-dau.jpg",
+            MismatchedImage: "/images/binh-gom.jpg"
         ),
         new(
-            "Giỏ mây đan thủ công Mộc",
+            "Giỏ tre đan dáng bình Ê Đê",
             "Mây tre đan",
             320000m,
             8,
-            "Mây tự nhiên",
+            "Tre tự nhiên",
             "Quà tặng",
-            "Giỏ mây đan tay chắc chắn, nhẹ nhàng, có thể dùng đựng đồ hoặc trang trí không gian sống.",
-            "/images/gio-may.jpg"
+            "Giỏ tre đan tay miệng loe, thân phình, có quai nhỏ hai bên, theo kiểu giỏ của người Ê Đê; dùng cắm hoa khô hoặc trang trí.",
+            "/images/catalog/gio-tre-e-de.jpg",
+            MislabeledName: "Giỏ mây đan thủ công Mộc",
+            MismatchedImage: "/images/gio-may.jpg"
         ),
         new(
             "Đèn lồng tre Hội An",
@@ -51,8 +58,9 @@ public static class KhoiTaoDuLieu
             5,
             "Tre, vải lụa",
             "Trang trí",
-            "Đèn lồng tre mang sắc màu ấm áp, điểm nhấn thủ công cho góc nhà thêm thư thái.",
-            "/images/den-long.jpg"
+            "Đèn lồng khung tre bọc vải nhiều màu, có tua rua, theo kiểu đèn phố cổ Hội An; dùng treo hiên nhà, phòng khách hoặc quán cà phê.",
+            "/images/catalog/den-long-hoi-an.jpg",
+            MismatchedImage: "/images/den-long.jpg"
         ),
         new(
             "Tượng gỗ hương Bình An",
@@ -61,18 +69,23 @@ public static class KhoiTaoDuLieu
             4,
             "Gỗ hương",
             "Quà biếu",
-            "Tượng gỗ được chế tác và hoàn thiện thủ công, vân gỗ tự nhiên độc bản.",
-            "/images/tuong-go.jpg"
+            "Tượng gỗ chạm tay hình ông lão râu dài, tận dụng thớ gỗ tự nhiên nên mỗi tượng một dáng riêng.",
+            "/images/catalog/tuong-go-kim-bong.jpg",
+            MismatchedImage: "/images/tuong-go.jpg"
         ),
         new(
-            "Bộ ly gốm men ngọc",
+            "Bát gốm men nâu dáng sâu",
             "Gốm sứ",
             420000m,
             15,
-            "Gốm Bát Tràng",
+            "Gốm men nâu",
             "Tân gia",
-            "Bộ ly gốm men ngọc thanh lịch, mỗi chiếc được tạo hình và tráng men thủ công.",
-            "/images/bo-ly.jpg"
+            "Bát gốm lòng sâu, men nâu trong, có đường chỉ chạy quanh miệng, theo kiểu bát thời Trần ở đồng bằng sông Hồng; dùng bày bàn ăn hoặc trưng bày.",
+            "/images/catalog/bat-gom-men-nau.jpg",
+            MislabeledName: "Bộ ly gốm men ngọc",
+            MismatchedImage: "/images/bo-ly.jpg",
+            PreviousName: "Bộ cốc gốm men mộc",
+            PreviousImage: "/images/bo-coc-gom.jpg"
         ),
         new(
             "Tranh thêu Sen Việt",
@@ -81,28 +94,35 @@ public static class KhoiTaoDuLieu
             3,
             "Lụa, chỉ tơ",
             "Quà biếu",
-            "Tranh thêu tay hình hoa sen trên nền lụa, gửi gắm vẻ đẹp thanh nhã Việt Nam.",
-            "/images/tranh-theu.jpg"
+            "Tranh thêu tay hoa sen, lá sen và chim hạc bằng chỉ tơ trên nền lụa, gửi gắm vẻ đẹp thanh nhã Việt Nam.",
+            "/images/catalog/tranh-theu-sen.jpg",
+            MismatchedImage: "/images/tranh-theu.jpg"
         ),
     ];
 
     // Bộ sưu tập mở rộng: được thêm cả vào database đã có dữ liệu (chỉ một lần).
     // Ảnh thật lấy từ Wikimedia Commons, nguồn và giấy phép ở wwwroot/images/catalog/credits.json (trang /TrangChu/NguonAnh).
+    // MislabeledName: tên từng đặt sai so với ảnh, để đổi cả trong database đã có dữ liệu.
+    // MismatchedImage: ảnh từng dùng nhưng không đúng sản phẩm hoặc không rõ nguồn, được thay bằng Image.
+    // PreviousName, PreviousImage: tên và ảnh của lần sửa trước, khi sản phẩm đã đổi hơn một lần.
     // LegacyName: tên ở phiên bản trước (khi còn dùng ảnh minh họa SVG) để cập nhật database cũ thay vì thêm trùng.
     private static readonly SeedProduct[] ExtendedCatalog =
     [
         new(
-            "Đĩa gốm men lam vẽ hoa",
+            "Đĩa gốm Chu Đậu vẽ cá",
             "Gốm sứ",
             365000m,
             10,
-            "Gốm Bát Tràng",
+            "Gốm Chu Đậu",
             "Trang trí",
-            "Đĩa gốm trắng vẽ tay hoa lá bằng men lam, lòng đĩa rộng; dùng bày trái cây hoặc treo tường trang trí.",
-            "/images/catalog/dia-gom-sen.jpg",
+            "Đĩa gốm vẽ tay bằng men lam trên nền men ngà, giữa là cá bơi trong rong nước, vành vẽ hoa dây, theo kiểu đĩa Chu Đậu thế kỷ 15–16; dùng bày trên giá hoặc treo tường. Ảnh minh họa chụp hiện vật gốc.",
+            "/images/catalog/dia-gom-chu-dau.jpg",
             "Ø 30 cm",
             0.9m,
-            LegacyName: "Đĩa gốm vẽ sen Bát Tràng"
+            LegacyName: "Đĩa gốm vẽ sen Bát Tràng",
+            MislabeledName: "Đĩa gốm men lam vẽ hoa",
+            MismatchedImage: "/images/catalog/dia-gom-sen.jpg",
+            PreviousName: "Đĩa sứ men lam sen dây"
         ),
         new(
             "Ấm trà gốm men rạn",
@@ -117,81 +137,93 @@ public static class KhoiTaoDuLieu
             0.7m
         ),
         new(
-            "Bộ bát gốm men hỏa biến (2 chiếc)",
+            "Bộ hũ gốm men lam có nắp (2 chiếc)",
             "Gốm sứ",
             320000m,
             9,
             "Gốm Bát Tràng",
             "Gia dụng",
-            "Hai chiếc bát men hỏa biến sắc đen ánh lam, vệt men chảy tự nhiên do lửa lò tạo nên; mỗi chiếc là một phiên bản riêng.",
-            "/images/catalog/bat-men-hoa-bien.jpg",
-            "Ø 13 cm",
+            "Hai hũ gốm Bát Tràng có nắp, một dáng cao một dáng tròn, vẽ rồng bằng men lam trên nền men trắng; dùng đựng trà, gia vị hoặc bày trang trí.",
+            "/images/catalog/hu-gom-bat-trang.jpg",
+            "Cao 14 cm và 10 cm",
             0.7m,
-            LegacyName: "Bộ bát gốm men hỏa biến (4 chiếc)"
+            LegacyName: "Bộ bát gốm men hỏa biến (4 chiếc)",
+            MislabeledName: "Bộ bát gốm men hỏa biến (2 chiếc)",
+            MismatchedImage: "/images/catalog/bat-men-hoa-bien.jpg"
         ),
         new(
-            "Lọ hoa gốm dáng tỏi",
+            "Bình gốm hút lộc đắp nổi",
             "Gốm sứ",
             450000m,
             0,
-            "Gốm Bát Tràng",
+            "Gốm men màu",
             "Trang trí",
-            "Lọ hoa dáng tỏi men đen bóng, cổ cao thanh mảnh, dáng cổ điển hợp cắm một cành hoa đơn.",
-            "/images/catalog/lo-hoa-dang-toi.jpg",
+            "Bình gốm dáng tròn cổ nhỏ, hoa văn nổi tô men xanh và nâu, kèm đế gỗ; hợp bày phòng khách hoặc bàn làm việc.",
+            "/images/catalog/binh-gom-dap-noi.jpg",
             "Cao 28 cm",
-            1.1m
+            1.8m,
+            MislabeledName: "Lọ hoa gốm dáng tỏi",
+            MismatchedImage: "/images/catalog/lo-hoa-dang-toi.jpg"
         ),
         new(
-            "Khay mây đan tròn hoa văn",
+            "Khay tre đan tròn",
             "Mây tre đan",
             280000m,
             14,
-            "Mây tự nhiên",
+            "Tre tự nhiên",
             "Gia dụng",
-            "Khay mây đan xoắn ốc thủ công với hoa văn hình học sẫm màu; dùng bày bánh trái hoặc treo tường trang trí.",
-            "/images/catalog/khay-may.jpg",
+            "Khay tre đan tay thành cao, mặt nan nhỏ khít, theo kiểu đồ đựng cơm của người Mường; dùng bày bánh trái hoặc trang trí.",
+            "/images/catalog/khay-tre-muong.jpg",
             "Ø 45 cm",
             0.6m,
-            LegacyName: "Khay mây tròn hai quai"
+            LegacyName: "Khay mây tròn hai quai",
+            MislabeledName: "Khay mây đan tròn hoa văn",
+            MismatchedImage: "/images/catalog/khay-may.jpg"
         ),
         new(
-            "Hộp tre đan đựng trà",
+            "Hộp tre đan sơn bóng",
             "Mây tre đan",
             195000m,
             20,
             "Tre tự nhiên",
             "Quà tặng",
-            "Hộp tre đan hoa văn hình khối, nắp đậy khít giữ trà khô thơm lâu; làm hộp quà cũng rất đẹp.",
-            "/images/catalog/hop-tre.jpg",
-            "10 × 10 × 14 cm",
+            "Hộp tròn có nắp, nan tre đan khít tạo vân đều rồi phủ sơn bóng, theo kiểu hộp tre Nam Định; dùng đựng trà, bánh kẹo hoặc làm hộp quà.",
+            "/images/catalog/hop-tre-nam-dinh.jpg",
+            "Ø 25 × cao 9 cm",
             0.3m,
-            LegacyName: "Hộp tre đựng trà"
+            LegacyName: "Hộp tre đựng trà",
+            MislabeledName: "Hộp tre đan đựng trà",
+            MismatchedImage: "/images/catalog/hop-tre.jpg"
         ),
         new(
-            "Chụp đèn tre đan dáng dài",
+            "Lờ tre đan trang trí",
             "Mây tre đan",
             760000m,
             6,
             "Tre tự nhiên",
             "Trang trí",
-            "Chụp đèn tre đan mắt cáo dáng dài, ánh sáng lọt qua kẽ đan tạo bóng đổ mềm mại; hợp treo thành chùm ở phòng ăn hoặc quán cà phê.",
-            "/images/catalog/chup-den-may.jpg",
+            "Lờ bắt cá đan bằng nan tre theo kiểu của người Xinh Mun, thân hình chuông, chóp nhọn, mắt đan thưa; dùng trang trí nhà hàng, quán cà phê hoặc góc sân vườn.",
+            "/images/catalog/lo-tre-xinh-mun.jpg",
             "Ø 30 × cao 60 cm",
             0.8m,
-            LegacyName: "Chụp đèn mây đan hình chuông"
+            LegacyName: "Chụp đèn mây đan hình chuông",
+            MislabeledName: "Chụp đèn tre đan dáng dài",
+            MismatchedImage: "/images/catalog/chup-den-may.jpg"
         ),
         new(
-            "Túi cói đan tay quai vải",
-            "Nón lá & cói",
+            "Giỏ tre đan quai xách (2 chiếc)",
+            "Mây tre đan",
             350000m,
             12,
-            "Cói tự nhiên",
+            "Tre tự nhiên",
             "Quà tặng",
-            "Túi cói đan sọc màu nhẹ nhàng, quai bọc vải chắc chắn, rộng rãi cho đi chợ, đi biển hay dạo phố.",
-            "/images/catalog/tui-coi.jpg",
-            "40 × 30 cm",
+            "Đôi giỏ tre đan nhỏ có quai cong và chân đế, theo kiểu giỏ của người Mường; dùng đựng đồ khô, cắm hoa hoặc trang trí.",
+            "/images/catalog/gio-tre-muong.jpg",
+            "Ø 18 × cao 35 cm",
             0.4m,
-            LegacyName: "Túi cói đan tay quai gỗ"
+            LegacyName: "Túi cói đan tay quai gỗ",
+            MislabeledName: "Túi cói đan tay quai vải",
+            MismatchedImage: "/images/catalog/tui-coi.jpg"
         ),
         new(
             "Nón lá bài thơ Huế",
@@ -206,17 +238,19 @@ public static class KhoiTaoDuLieu
             0.2m
         ),
         new(
-            "Thảm cói dệt tay trải sàn",
+            "Chiếu cói dệt hoa văn",
             "Nón lá & cói",
             420000m,
             8,
             "Cói tự nhiên",
             "Gia dụng",
-            "Thảm cói dệt tay dạng cuộn, thoáng mát, êm chân; trải phòng khách, góc đọc sách hoặc ban công.",
-            "/images/catalog/tham-coi.jpg",
+            "Chiếu cói dệt tay trên khung, sợi cói nhuộm màu tạo sọc hoa văn, thoáng mát khi nằm hoặc trải sàn. Ảnh chụp công đoạn dệt chiếu ở Hội An.",
+            "/images/catalog/chieu-coi-hoi-an.jpg",
             "90 × 150 cm",
             1.5m,
-            LegacyName: "Thảm cói tròn trải sàn"
+            LegacyName: "Thảm cói tròn trải sàn",
+            MislabeledName: "Thảm cói dệt tay trải sàn",
+            MismatchedImage: "/images/catalog/tham-coi.jpg"
         ),
         new(
             "Hộp sơn mài vẽ vàng",
@@ -236,25 +270,28 @@ public static class KhoiTaoDuLieu
             "Sơn mài",
             2450000m,
             2,
-            "Sơn ta, khảm",
+            "Sơn khắc",
             "Trang trí",
-            "Tranh sơn mài nền đen, chim và cành mai được chạm nổi rồi gắn lên mặt tranh; vẻ đẹp tĩnh tại hợp phòng khách, phòng trà.",
-            "/images/catalog/tranh-son-mai.jpg",
+            "Tranh sơn khắc sáu tấm ghép trên nền nâu đỏ, hoa lá, chim hạc và cây cảnh ánh vàng theo đề tài bốn mùa; hợp phòng khách, phòng trà.",
+            "/images/catalog/tranh-son-mai-bon-mua.jpg",
             "40 × 60 cm",
             2.2m,
-            LegacyName: "Tranh sơn mài phố cổ"
+            LegacyName: "Tranh sơn mài phố cổ",
+            MismatchedImage: "/images/catalog/tranh-son-mai.jpg"
         ),
         new(
-            "Bình sơn mài đỏ son",
+            "Hộp sơn son thếp vàng",
             "Sơn mài",
             1150000m,
             4,
             "Sơn ta, vàng thếp",
             "Phong thủy",
-            "Bình sơn mài đỏ son, vẽ phong cảnh bằng vàng thếp, mang ý nghĩa may mắn, hợp bày phòng khách.",
-            "/images/catalog/binh-son-mai.jpg",
-            "Cao 35 cm",
-            1.0m
+            "Hộp gỗ tròn hai tầng sơn son, vẽ hoa văn thếp vàng, theo kiểu hộp đựng lễ vật ăn hỏi của Hà Nội xưa.",
+            "/images/catalog/hop-son-son.jpg",
+            "Ø 30 × cao 15 cm",
+            1.0m,
+            MislabeledName: "Bình sơn mài đỏ son",
+            MismatchedImage: "/images/catalog/binh-son-mai.jpg"
         ),
         new(
             "Bộ đũa gỗ mun khắc hoa văn (10 đôi)",
@@ -269,42 +306,48 @@ public static class KhoiTaoDuLieu
             0.3m
         ),
         new(
-            "Hộp gỗ hương chạm khắc",
+            "Hộp gỗ khảm trai",
             "Đồ gỗ",
             640000m,
             6,
-            "Gỗ hương",
+            "Gỗ, khảm trai",
             "Quà biếu",
-            "Hộp gỗ chạm khắc hoa văn cuộn quanh thân, chân hộp chạm nổi; dùng đựng trang sức hoặc trà.",
-            "/images/catalog/hop-go-huong.jpg",
-            "18 × 12 × 9 cm",
-            0.6m
+            "Hộp gỗ tròn có nắp, khảm trai hoa lá trên mặt và quanh thân, theo kiểu hộp đựng trầu miền Bắc; dùng đựng trang sức hoặc trà.",
+            "/images/catalog/hop-go-kham-trai.jpg",
+            "Ø 18 × cao 9 cm",
+            0.6m,
+            MislabeledName: "Hộp gỗ hương chạm khắc",
+            MismatchedImage: "/images/catalog/hop-go-huong.jpg"
         ),
         new(
-            "Tượng Phật gỗ chạm tay",
+            "Cá chép gỗ Kim Bồng",
             "Đồ gỗ",
             1350000m,
             3,
-            "Gỗ xoan",
+            "Gỗ tự nhiên",
             "Phong thủy",
-            "Tượng Phật ngồi thiền chạm khắc thủ công từ gỗ nguyên khối, từng nếp áo được đục tỉ mỉ; hợp bày phòng thờ hoặc góc thiền.",
-            "/images/catalog/tuong-di-lac.jpg",
-            "Cao 40 cm",
+            "Tượng cá chép của làng mộc Kim Bồng (Hội An), thân chạm thủng theo hình vảy, đuôi cong; cá chép tượng trưng cho may mắn và bền chí.",
+            "/images/catalog/ca-chep-go-kim-bong.jpg",
+            "Dài 40 cm",
             2.0m,
-            LegacyName: "Tượng Di Lặc gỗ xoan"
+            LegacyName: "Tượng Di Lặc gỗ xoan",
+            MislabeledName: "Tượng Phật gỗ chạm tay",
+            MismatchedImage: "/images/catalog/tuong-di-lac.jpg"
         ),
         new(
-            "Khăn tay thêu viền ren",
+            "Tranh thêu mini chim bói cá",
             "Thêu tay",
             120000m,
             40,
             "Lụa, chỉ tơ",
             "Quà tặng",
-            "Khăn tay vải mỏng thêu hoa lá trắng trên nền trắng, viền ren mềm mại — món quà nhỏ tinh tế mang dấu ấn thủ công.",
-            "/images/catalog/khan-theu.jpg",
+            "Tranh thêu nhỏ hình chim bói cá đang bay, thêu tay bằng chỉ tơ nhiều màu trên nền lụa; món quà nhỏ mang dấu ấn thủ công.",
+            "/images/catalog/tranh-theu-boi-ca.jpg",
             "30 × 30 cm",
             0.05m,
-            LegacyName: "Khăn tay thêu hoa cúc"
+            LegacyName: "Khăn tay thêu hoa cúc",
+            MislabeledName: "Khăn tay thêu viền ren",
+            MismatchedImage: "/images/catalog/khan-theu.jpg"
         ),
         new(
             "Gối tựa thêu hoa hồng",
@@ -320,17 +363,19 @@ public static class KhoiTaoDuLieu
             LegacyName: "Gối tựa thêu chim lạc"
         ),
         new(
-            "Tranh thêu sông nước",
+            "Tranh thêu đôi chim hạc",
             "Thêu tay",
             1850000m,
             2,
             "Lụa, chỉ tơ",
             "Tân gia",
-            "Tranh thêu tay cảnh thuyền trên sông, từng mũi chỉ nhỏ tạo nên sóng nước và lau sậy; mất khoảng một tháng để hoàn thiện.",
-            "/images/catalog/tranh-theu-lang-que.jpg",
+            "Tranh thêu tay đôi chim hạc bên đầm sen, từng mũi chỉ tơ nhỏ tạo nên lông vũ, hoa và lau sậy trên nền lụa.",
+            "/images/catalog/tranh-theu-chim-hac.jpg",
             "50 × 40 cm",
             1.3m,
-            LegacyName: "Tranh thêu làng quê"
+            LegacyName: "Tranh thêu làng quê",
+            MislabeledName: "Tranh thêu sông nước",
+            MismatchedImage: "/images/catalog/tranh-theu-lang-que.jpg"
         ),
     ];
 
@@ -400,8 +445,9 @@ public static class KhoiTaoDuLieu
         if (!await db.Categories.AnyAsync())
             await AddProductsAsync(db, InitialCatalog);
         await UpdateLegacyCatalogAsync(db);
+        await FixMislabeledProductsAsync(db);
         var extendedNames = ExtendedCatalog
-            .SelectMany(x => new[] { x.Name, x.LegacyName })
+            .SelectMany(x => new[] { x.Name, x.LegacyName, x.MislabeledName })
             .OfType<string>()
             .ToArray();
         if (!await db.Products.AnyAsync(p => extendedNames.Contains(p.Name)))
@@ -417,14 +463,14 @@ public static class KhoiTaoDuLieu
         var changed = false;
         foreach (var row in ExtendedCatalog)
         {
-            var legacyImage = Path.ChangeExtension(row.Image, ".svg");
+            var legacyImage = Path.ChangeExtension(row.MismatchedImage ?? row.Image, ".svg");
             var images = await db.ProductImages.Where(i => i.Path == legacyImage).ToListAsync();
             if (images.Count == 0)
                 continue;
             foreach (var image in images)
                 image.Path = row.Image;
             var ids = images.Select(i => i.ProductId).ToArray();
-            var legacyName = row.LegacyName ?? row.Name;
+            var legacyName = row.LegacyName ?? row.MislabeledName ?? row.Name;
             foreach (
                 var product in await db
                     .Products.Include(p => p.Materials)
@@ -433,26 +479,73 @@ public static class KhoiTaoDuLieu
                     .ToListAsync()
             )
             {
-                product.Name = row.Name;
-                product.Description = row.Desc;
                 product.Price = row.Price;
-                product.Size = row.Size;
-                product.Weight = row.Weight;
-                if (product.Materials.Any(x => x.Material.Name == row.Material))
-                    continue;
-                // Local: chất liệu vừa thêm ở vòng trước nhưng chưa lưu.
-                var material = db.Materials.Local.FirstOrDefault(m => m.Name == row.Material)
-                    ?? await db.Materials.FirstOrDefaultAsync(m => m.Name == row.Material)
-                    ?? db.Materials.Add(new Material { Name = row.Material }).Entity;
-                product.Materials.Clear();
-                product.Materials.Add(
-                    new ProductMaterial { Product = product, Material = material }
-                );
+                await ApplySeedInfoAsync(db, product, row);
             }
             changed = true;
         }
         if (changed)
             await db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Sửa sản phẩm mẫu có tên và ảnh từng không khớp nhau: đổi tên, ảnh, mô tả, nhóm, chất liệu, kích thước, xuất xứ.
+    /// Chỉ sửa khi sản phẩm còn đúng tên và ảnh mẫu cũ; giá, tồn kho và tên trong đơn cũ giữ nguyên.
+    /// </summary>
+    private static async Task FixMislabeledProductsAsync(ApplicationDbContext db)
+    {
+        foreach (var row in InitialCatalog.Concat(ExtendedCatalog))
+        {
+            if (row.MislabeledName is null && row.MismatchedImage is null)
+                continue;
+            var oldImages = new[] { row.MismatchedImage, row.PreviousImage }.OfType<string>().ToArray();
+            var oldNames = new[] { row.MislabeledName, row.PreviousName }.OfType<string>().ToList();
+            if (oldImages.Length == 0)
+                oldImages = [row.Image]; // chỉ sai tên, ảnh vẫn đúng
+            else
+                oldNames.Add(row.Name); // tên có thể đã đúng, chỉ còn ảnh cũ
+            var product = await db
+                .Products.Include(p => p.Images)
+                .Include(p => p.Materials)
+                    .ThenInclude(x => x.Material)
+                .FirstOrDefaultAsync(p =>
+                    oldNames.Contains(p.Name) && p.Images.Any(i => oldImages.Contains(i.Path))
+                );
+            if (product is null)
+                continue;
+            foreach (var image in product.Images.Where(i => oldImages.Contains(i.Path)))
+                image.Path = row.Image;
+            await ApplySeedInfoAsync(db, product, row);
+        }
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>Chép thông tin mẫu vào sản phẩm đã có, trừ giá và tồn kho.</summary>
+    private static async Task ApplySeedInfoAsync(ApplicationDbContext db, Product product, SeedProduct row)
+    {
+        product.Name = row.Name;
+        product.Description = row.Desc;
+        product.Size = row.Size;
+        product.Weight = row.Weight;
+        product.Origin = row.Origin;
+        product.CategoryId = await db
+            .Categories.Where(c => c.Name == row.Category)
+            .Select(c => (int?)c.Id)
+            .FirstOrDefaultAsync() ?? product.CategoryId;
+        await SetMaterialAsync(db, product, row.Material);
+    }
+
+    private static async Task SetMaterialAsync(ApplicationDbContext db, Product product, string name)
+    {
+        if (product.Materials.Any(x => x.Material.Name == name))
+            return;
+        // Local: chất liệu vừa thêm ở vòng trước nhưng chưa lưu.
+        var material =
+            db.Materials.Local.FirstOrDefault(m => m.Name == name)
+            ?? await db.Materials.FirstOrDefaultAsync(m => m.Name == name)
+            ?? db.Materials.Add(new Material { Name = name }).Entity;
+        product.Materials.Clear();
+        product.Materials.Add(new ProductMaterial { Product = product, Material = material });
     }
 
     private static async Task AddProductsAsync(

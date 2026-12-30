@@ -40,16 +40,20 @@
                 <span>Phí giao hàng</span>
                 <b>@(Model.Shipment?.Fee == 0 ? "Miễn phí" : Model.Shipment?.Fee.ToString("N0") + "₫")</b>
             </div>
+            @if (OrderNote.Fee(Model.Note) is { } feeNote)
+            {
+                <p class="muted">Cửa hàng đã đổi phí giao. @feeNote</p>
+            }
             <hr>
             <div class="summary-total">
                 <span>Tổng thanh toán</span>
                 <b>@Model.Total.ToString("N0")₫</b>
             </div>
 
-            @if (!string.IsNullOrWhiteSpace(Model.Note))
+            @if (OrderNote.Customer(Model.Note) is { } customerNote)
             {
                 <h3>Ghi chú</h3>
-                <p>@Model.Note</p>
+                <p>@customerNote</p>
             }
 
             <h3>Thanh toán</h3>

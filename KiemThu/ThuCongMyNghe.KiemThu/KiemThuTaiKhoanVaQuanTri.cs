@@ -149,7 +149,8 @@ public sealed class KiemThuQuanTri(AppFactory app)
         Assert.Contains(name, await admin.GetStringAsync("/QuanTri/DanhSachSanPham?status=Hidden"));
 
         // Lỗi cũ: lưu sản phẩm đang ẩn sẽ tự hiện lại. Giờ trạng thái được giữ theo form.
-        await admin.PostFormAsync($"/QuanTri/SanPham/{product.Id}", "/QuanTri/LuuSanPham", new { Id = product.Id, Name = name, CategoryId = categoryId, Price = 89000, Stock = 7, Description = "Đã sửa", Status = "Hidden" });
+        var edit = FormTrinhDuyet.Parse(await admin.GetStringAsync($"/QuanTri/SanPham/{product.Id}"), "form[action='/QuanTri/LuuSanPham']").Set("Price", "89000").Set("Description", "Đã sửa");
+        Assert.Equal(HttpStatusCode.Redirect, (await edit.SubmitAsync(admin)).StatusCode);
         Assert.Equal("Hidden", await app.WithDbAsync(db => db.Products.Where(p => p.Id == product.Id).Select(p => p.Status).SingleAsync()));
 
         await admin.PostFormAsync("/QuanTri/DanhSachSanPham", "/QuanTri/DoiTrangThaiSanPham", new { id = product.Id });
@@ -219,6 +220,6 @@ public sealed class KiemThuQuanTri(AppFactory app)
     {
         var html = await (await AdminAsync()).GetStringAsync("/QuanTri");
         Assert.Contains("Cần nhập thêm hàng", html);
-        Assert.Contains("Lọ hoa gốm dáng tỏi", html); // tồn kho 0
+        Assert.Contains("Bình gốm hút lộc đắp nổi", html); // tồn kho 0
     }
 }

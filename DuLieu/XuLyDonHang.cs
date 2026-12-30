@@ -5,6 +5,10 @@ namespace ThuCongMyNghe.DuLieu;
 
 public static class XuLyDonHang
 {
+    /// <summary>Thông báo khi lưu đơn mà dữ liệu đã bị người khác đổi sau lúc đọc.</summary>
+    public const string ConflictMessage =
+        "Đơn hàng hoặc tồn kho vừa được người khác thay đổi nên thao tác chưa được lưu. Vui lòng xem lại đơn rồi thử lại.";
+
     /// <summary>Hủy đơn: hoàn lại tồn kho và cập nhật trạng thái đơn, giao hàng, thanh toán. Order phải được load kèm Items, Payment, Shipment.</summary>
     public static async Task CancelAsync(ApplicationDbContext db, CustomerOrder order)
     {
@@ -47,6 +51,15 @@ public static class OrderWorkflow
         [Delivered] = "Khách đã nhận hàng (COD được ghi nhận đã thanh toán)",
         [Cancelled] = "Hủy đơn và hoàn lại tồn kho",
     };
+
+    /// <summary>
+    /// Phí giao chỉ đổi được khi đơn còn chờ xác nhận và chưa thu tiền, để khách còn kịp xem lại hoặc hủy.
+    /// Trả về lý do không được đổi, hoặc null nếu được phép.
+    /// </summary>
+    public static string? FeeBlockReason(CustomerOrder order) =>
+        order.Payment?.Status == "Đã thanh toán" ? "Không thể đổi phí của đơn đã thanh toán."
+        : order.Status != Pending ? "Chỉ đổi được phí giao khi đơn còn chờ xác nhận."
+        : null;
 
     /// <summary>Trả về lý do không thể chuyển sang <paramref name="target"/>, hoặc null nếu được phép.</summary>
     public static string? BlockReason(CustomerOrder order, string target)

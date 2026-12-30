@@ -6,6 +6,7 @@
     var canChange = options.Any(o => o.Reason is null);
     var stepIndex = Array.IndexOf(OrderWorkflow.Flow, Model.Status);
     var subtotal = Model.Items.Sum(x => x.UnitPrice * x.Quantity);
+    var feeBlock = OrderWorkflow.FeeBlockReason(Model);
 }
 <section class="page-wrap admin-page">
     <a class="back-link" asp-action="DonHang">← Danh sách đơn</a>
@@ -34,15 +35,19 @@
                     <span>Phí giao hàng</span>
                     <b>@Model.Shipment?.Fee.ToString("N0")₫</b>
                 </div>
+                @if (OrderNote.Fee(Model.Note) is { } feeNote)
+                {
+                    <p class="muted">@feeNote</p>
+                }
                 <hr>
                 <div class="summary-total">
                     <span>Tổng thanh toán</span>
                     <b>@Model.Total.ToString("N0")₫</b>
                 </div>
-                @if (!string.IsNullOrWhiteSpace(Model.Note))
+                @if (OrderNote.Customer(Model.Note) is { } customerNote)
                 {
                     <h3>Ghi chú của khách</h3>
-                    <p>@Model.Note</p>
+                    <p>@customerNote</p>
                 }
             </article>
 
@@ -96,10 +101,21 @@
                             Mã vận đơn
                             <input name="trackingCode" value="@Model.Shipment?.TrackingCode">
                         </label>
-                        <label>
-                            Phí giao hàng
-                            <input name="fee" type="number" min="0" value="@Model.Shipment?.Fee">
-                        </label>
+                        @if (feeBlock is null)
+                        {
+                            <label>
+                                Phí giao hàng
+                                <input name="fee" type="number" min="0" max="10000000" value="@Model.Shipment?.Fee.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)">
+                            </label>
+                            <label>
+                                Lý do đổi phí (khách sẽ thấy)
+                                <input name="feeReason" maxlength="@NhanVienController.MaxFeeReason" placeholder="Bắt buộc nếu đổi phí">
+                            </label>
+                        }
+                        else
+                        {
+                            <p class="muted">Phí giao hàng: @Model.Shipment?.Fee.ToString("N0")₫. @feeBlock</p>
+                        }
                         <button class="button button-outline">Cập nhật giao hàng</button>
                     </form>
                 }

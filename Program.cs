@@ -58,6 +58,10 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.HttpOnly = true;
     options.SlidingExpiration = true;
 });
+// Mặc định 30 phút mới kiểm tra lại phiên. Rút còn 1 phút để người bị khóa hoặc đổi vai trò sớm bị đăng xuất.
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+    options.ValidationInterval = TimeSpan.FromMinutes(1)
+);
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
 {

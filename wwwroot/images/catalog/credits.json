@@ -150,5 +150,173 @@
         "license": "CC0",
         "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
         "source": "https://commons.wikimedia.org/wiki/File:Wooden_buddha_images.jpg"
+    },
+    "binh-gom-chu-dau": {
+        "file": "binh-gom-chu-dau.jpg",
+        "title": "File:Vase by Chu Dau ceramic.JPG",
+        "author": "Hungda",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Vase_by_Chu_Dau_ceramic.JPG"
+    },
+    "den-long-hoi-an": {
+        "file": "den-long-hoi-an.jpg",
+        "title": "File:Den long Hoi An 3.JPG",
+        "author": "Khương Việt Hà",
+        "license": "Public domain",
+        "licenseUrl": "",
+        "source": "https://commons.wikimedia.org/wiki/File:Den_long_Hoi_An_3.JPG"
+    },
+    "tranh-theu-sen": {
+        "file": "tranh-theu-sen.jpg",
+        "title": "File:Commissioned embroidery by Vũ Ngọc Hoánh, Chief of Lạng Sơn Province 03.jpg",
+        "author": "Vũ Ngọc Hoánh",
+        "license": "Public domain",
+        "licenseUrl": "",
+        "source": "https://commons.wikimedia.org/wiki/File:Commissioned_embroidery_by_V%C5%A9_Ng%E1%BB%8Dc_Ho%C3%A1nh,_Chief_of_L%E1%BA%A1ng_S%C6%A1n_Province_03.jpg"
+    },
+    "tuong-go-kim-bong": {
+        "file": "tuong-go-kim-bong.jpg",
+        "title": "File:Three Heads in Kim Bong.JPG",
+        "author": "Dragfyre",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Three_Heads_in_Kim_Bong.JPG"
+    },
+    "binh-gom-dap-noi": {
+        "file": "binh-gom-dap-noi.jpg",
+        "title": "File:Gom-su-vu-hoa.jpg",
+        "author": "Gomsuvuhoa",
+        "license": "CC0",
+        "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Gom-su-vu-hoa.jpg"
+    },
+    "ca-chep-go-kim-bong": {
+        "file": "ca-chep-go-kim-bong.jpg",
+        "title": "File:Sản phẩm làng mộc Kim Bồng1.JPG",
+        "author": "LÊ TẤN LỘC",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:S%E1%BA%A3n_ph%E1%BA%A9m_l%C3%A0ng_m%E1%BB%99c_Kim_B%E1%BB%93ng1.JPG"
+    },
+    "chieu-coi-hoi-an": {
+        "file": "chieu-coi-hoi-an.jpg",
+        "title": "File:Sedge mat manufacture 03.jpg",
+        "author": "Proxodimec",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Sedge_mat_manufacture_03.jpg"
+    },
+    "gio-tre-muong": {
+        "file": "gio-tre-muong.jpg",
+        "title": "File:Baskets, Muong - Vietnam Museum of Ethnology - Hanoi, Vietnam - DSC02695.JPG",
+        "author": "Daderot",
+        "license": "CC0",
+        "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Baskets,_Muong_-_Vietnam_Museum_of_Ethnology_-_Hanoi,_Vietnam_-_DSC02695.JPG"
+    },
+    "hop-go-kham-trai": {
+        "file": "hop-go-kham-trai.jpg",
+        "title": "File:Betel pot, Northern Vietnam, early 20th century, wood inlaid with mother of pearl - Vietnamese Women's Museum - Hanoi, Vietnam - DSC04176.JPG",
+        "author": "Daderot",
+        "license": "CC0",
+        "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Betel_pot,_Northern_Vietnam,_early_20th_century,_wood_inlaid_with_mother_of_pearl_-_Vietnamese_Women%27s_Museum_-_Hanoi,_Vietnam_-_DSC04176.JPG"
+    },
+    "hop-son-son": {
+        "file": "hop-son-son.jpg",
+        "title": "File:Vietnamese Women's Museum, Gift Box.jpg",
+        "author": "Vietnamese Women's Museum",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Vietnamese_Women%27s_Museum,_Gift_Box.jpg"
+    },
+    "hop-tre-nam-dinh": {
+        "file": "hop-tre-nam-dinh.jpg",
+        "title": "File:Basket made of varnished and closely-fitted bamboo, Nam Dinh province - Vietnam National Museum of Fine Arts - Hanoi, Vietnam - DSC05247.JPG",
+        "author": "Daderot",
+        "license": "CC0",
+        "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Basket_made_of_varnished_and_closely-fitted_bamboo,_Nam_Dinh_province_-_Vietnam_National_Museum_of_Fine_Arts_-_Hanoi,_Vietnam_-_DSC05247.JPG"
+    },
+    "hu-gom-bat-trang": {
+        "file": "hu-gom-bat-trang.jpg",
+        "title": "File:Gom Bat Trang-Hu co nap.jpg",
+        "author": "vi:User:Lưu Ly",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "source": "https://commons.wikimedia.org/wiki/File:Gom_Bat_Trang-Hu_co_nap.jpg"
+    },
+    "khay-tre-muong": {
+        "file": "khay-tre-muong.jpg",
+        "title": "File:Basket for cooked rice, Muong - Vietnam Museum of Ethnology - Hanoi, Vietnam - DSC02720.JPG",
+        "author": "Daderot",
+        "license": "CC0",
+        "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Basket_for_cooked_rice,_Muong_-_Vietnam_Museum_of_Ethnology_-_Hanoi,_Vietnam_-_DSC02720.JPG"
+    },
+    "tranh-son-mai-bon-mua": {
+        "file": "tranh-son-mai-bon-mua.jpg",
+        "title": "File:Four seasons, lacquer engraving - Vietnam National Museum of Fine Arts - Hanoi, Vietnam - DSC05121.JPG",
+        "author": "Daderot",
+        "license": "CC0",
+        "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Four_seasons,_lacquer_engraving_-_Vietnam_National_Museum_of_Fine_Arts_-_Hanoi,_Vietnam_-_DSC05121.JPG"
+    },
+    "tranh-theu-boi-ca": {
+        "file": "tranh-theu-boi-ca.jpg",
+        "title": "File:Commissioned embroidery by Vũ Ngọc Hoánh, Chief of Lạng Sơn Province 04.jpg",
+        "author": "Vũ Ngọc Hoánh",
+        "license": "Public domain",
+        "licenseUrl": "",
+        "source": "https://commons.wikimedia.org/wiki/File:Commissioned_embroidery_by_V%C5%A9_Ng%E1%BB%8Dc_Ho%C3%A1nh,_Chief_of_L%E1%BA%A1ng_S%C6%A1n_Province_04.jpg"
+    },
+    "tranh-theu-chim-hac": {
+        "file": "tranh-theu-chim-hac.jpg",
+        "title": "File:Commissioned embroidery by Vũ Ngọc Hoánh, Chief of Lạng Sơn Province 02.jpg",
+        "author": "Vũ Ngọc Hoánh",
+        "license": "Public domain",
+        "licenseUrl": "",
+        "source": "https://commons.wikimedia.org/wiki/File:Commissioned_embroidery_by_V%C5%A9_Ng%E1%BB%8Dc_Ho%C3%A1nh,_Chief_of_L%E1%BA%A1ng_S%C6%A1n_Province_02.jpg"
+    },
+    "bat-gom-men-nau": {
+        "file": "bat-gom-men-nau.jpg",
+        "title": "File:Bowl, Tran Dynasty, Red River Delta, Vietnam, 13-14th Century (10433588263).jpg",
+        "author": "Gary Todd from Xinzheng, China",
+        "license": "CC0",
+        "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Bowl,_Tran_Dynasty,_Red_River_Delta,_Vietnam,_13-14th_Century_(10433588263).jpg"
+    },
+    "gio-tre-e-de": {
+        "file": "gio-tre-e-de.jpg",
+        "title": "File:Basket, E De people, bamboo - Museum of Vietnamese History - Ho Chi Minh City - DSC05774.JPG",
+        "author": "Daderot",
+        "license": "CC0",
+        "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Basket,_E_De_people,_bamboo_-_Museum_of_Vietnamese_History_-_Ho_Chi_Minh_City_-_DSC05774.JPG"
+    },
+    "lo-tre-xinh-mun": {
+        "file": "lo-tre-xinh-mun.jpg",
+        "title": "File:Fish trap, Xinh Mun - Vietnam Museum of Ethnology - Hanoi, Vietnam - DSC03178.JPG",
+        "author": "Daderot",
+        "license": "CC0",
+        "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Fish_trap,_Xinh_Mun_-_Vietnam_Museum_of_Ethnology_-_Hanoi,_Vietnam_-_DSC03178.JPG"
+    },
+    "trang-chu-gom-bat-trang": {
+        "file": "trang-chu-gom-bat-trang.jpg",
+        "title": "File:Bat-Trang-Ceramic-Village5.jpg",
+        "author": "Steven C. Price",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Bat-Trang-Ceramic-Village5.jpg"
+    },
+    "dia-gom-chu-dau": {
+        "file": "dia-gom-chu-dau.jpg",
+        "title": "File:Dish, Chu Dau, 15th-16th century AD, stoneware - Museum of Vietnamese History - Ho Chi Minh City - DSC05998.JPG",
+        "author": "Daderot",
+        "license": "CC0",
+        "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Dish,_Chu_Dau,_15th-16th_century_AD,_stoneware_-_Museum_of_Vietnamese_History_-_Ho_Chi_Minh_City_-_DSC05998.JPG"
     }
 }
