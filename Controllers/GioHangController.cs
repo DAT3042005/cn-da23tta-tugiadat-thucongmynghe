@@ -45,6 +45,12 @@ public sealed class GioHangController(
 
     public async Task<IActionResult> Index() => View(await ItemsAsync());
 
+    // Báo cho khách biết khi số lượng bị giảm theo tồn kho hoặc theo giới hạn mỗi món
+    private static string LimitNotice(Product p) =>
+        p.Stock < MaxPerItem
+            ? $"“{p.Name}” chỉ còn {p.Stock} sản phẩm, giỏ hàng giữ tối đa {p.Stock}."
+            : $"Mỗi sản phẩm được mua tối đa {MaxPerItem} cái, giỏ hàng giữ {MaxPerItem} “{p.Name}”.";
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Them(int id, int qty = 1, string? returnUrl = null)
     {
@@ -52,12 +58,12 @@ public sealed class GioHangController(
         if (p is not null && p.Status == "Active" && p.Stock > 0)
         {
             var cart = Cart;
-            cart[id] = Math.Min(
-                Math.Min(p.Stock, MaxPerItem),
-                cart.GetValueOrDefault(id) + Math.Clamp(qty, 1, MaxPerItem)
-            );
+            var limit = Math.Min(p.Stock, MaxPerItem);
+            var wanted = cart.GetValueOrDefault(id) + (long)Math.Max(qty, 1);
+            cart[id] = (int)Math.Min(limit, wanted);
             SaveCart(cart);
-            TempData["Notice"] = $"Đã thêm “{p.Name}” vào giỏ hàng.";
+            TempData["Notice"] =
+                wanted > limit ? LimitNotice(p) : $"Đã thêm “{p.Name}” vào giỏ hàng.";
         }
         else
             TempData["Error"] = "Sản phẩm hiện không còn hàng.";
@@ -70,15 +76,21 @@ public sealed class GioHangController(
     public async Task<IActionResult> CapNhat(Dictionary<int, int> qty)
     {
         var cart = Cart;
+        var limited = new List<string>();
         foreach (var (id, amount) in qty)
         {
             if (amount < 1)
                 cart.Remove(id);
             else if (await db.Products.FindAsync(id) is { Status: "Active" } p)
+            {
                 cart[id] = Math.Min(p.Stock, Math.Min(amount, MaxPerItem));
+                if (cart[id] < amount)
+                    limited.Add(LimitNotice(p));
+            }
         }
         SaveCart(cart);
-        TempData["Notice"] = "Đã cập nhật giỏ hàng.";
+        TempData["Notice"] =
+            limited.Count > 0 ? string.Join(" ", limited) : "Đã cập nhật giỏ hàng.";
         return RedirectToAction(nameof(Index));
     }
 

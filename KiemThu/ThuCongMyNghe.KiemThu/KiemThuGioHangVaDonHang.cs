@@ -50,7 +50,12 @@ public sealed class KiemThuGioHangVaDonHang(AppFactory app)
         var painting = await app.ProductIdAsync("Tranh sơn mài hoa điểu");
         var stock = await app.StockAsync(painting);
         await client.AddToCartAsync(painting, 20);
-        Assert.Contains($"name=\"qty[{painting}]\" value=\"{Math.Min(stock, 20)}\"", await client.GetStringAsync("/GioHang"));
+        var cart = await client.GetStringAsync("/GioHang");
+        Assert.Contains($"name=\"qty[{painting}]\" value=\"{Math.Min(stock, 20)}\"", cart);
+        Assert.Contains($"chỉ còn {stock} sản phẩm", cart);
+
+        var update = await client.PostFormAsync("/GioHang", "/GioHang/CapNhat", new[] { new KeyValuePair<string, string>($"qty[{painting}]", "20") });
+        Assert.Contains($"chỉ còn {stock} sản phẩm", await client.FollowAsync(update));
     }
 
     [Fact]

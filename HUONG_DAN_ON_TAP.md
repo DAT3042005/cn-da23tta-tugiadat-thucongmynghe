@@ -16,7 +16,7 @@
 6. [Database — EF Core, DbContext, tên bảng tiếng Việt](#6-database--ef-core-dbcontext-tên-bảng-tiếng-việt)
 7. [Controllers — từng chức năng làm gì](#7-controllers--từng-chức-năng-làm-gì)
 8. [Views — giao diện Razor](#8-views--giao-diện-razor)
-9. [Luồng nghiệp vụ quan trọng (đặt hàng, trạng thái đơn, đánh giá)](#9-luồng-nghiệp-vụ-quan-trọng)
+9. [Luồng nghiệp vụ quan trọng (đặt hàng, trạng thái đơn)](#9-luồng-nghiệp-vụ-quan-trọng)
 10. [Bảo mật](#10-bảo-mật)
 11. [Kiểm thử (tests)](#11-kiểm-thử-tests)
 12. [CÂU HỎI CÔ CÓ THỂ HỎI + CÂU TRẢ LỜI MẪU](#12-câu-hỏi-cô-có-thể-hỏi--câu-trả-lời-mẫu)
@@ -33,9 +33,9 @@ Có **3 loại người dùng (vai trò)**:
 
 | Vai trò | Tên trong code | Làm được gì |
 |---|---|---|
-| Khách hàng | `Customer` | Xem, tìm, lọc sản phẩm; giỏ hàng; đặt hàng; xem/hủy đơn; đánh giá sản phẩm; sửa hồ sơ |
+| Khách hàng | `Customer` | Xem, tìm, lọc sản phẩm; giỏ hàng; đặt hàng; xem/hủy đơn; sửa hồ sơ |
 | Nhân viên | `Employee` | Xem và xử lý đơn hàng (đổi trạng thái, mã vận đơn, phí giao) |
-| Quản trị | `Admin` | Mọi thứ của nhân viên + quản lý sản phẩm, danh mục, chất liệu, nhà cung cấp, tài khoản, đánh giá, thống kê doanh thu |
+| Quản trị | `Admin` | Mọi thứ của nhân viên + quản lý sản phẩm, danh mục, chất liệu, nhà cung cấp, tài khoản, thống kê doanh thu |
 
 **Công nghệ sử dụng:**
 
@@ -49,7 +49,7 @@ Có **3 loại người dùng (vai trò)**:
 | **Entity Framework Core (EF Core)** | ORM: làm việc với database bằng code C# thay vì viết SQL tay | Viết `db.Products.Where(...)`, EF tự dịch ra câu SQL `SELECT ... WHERE ...` |
 | **ASP.NET Core Identity** | Thư viện quản lý tài khoản: đăng ký, đăng nhập, băm mật khẩu, vai trò, khóa tài khoản | Không tự viết phần mật khẩu mà dùng thư viện chuẩn, an toàn |
 | **HTML / CSS / JavaScript** | Giao diện trên trình duyệt | |
-| **xUnit** | Viết test tự động | 65 test kiểm tra các chức năng |
+| **xUnit** | Viết test tự động | 68 test kiểm tra các chức năng |
 
 ---
 
@@ -87,7 +87,7 @@ Ví dụ: khách gõ địa chỉ `https://localhost:5001/Shop/Product/5` (xem s
 8. Server gửi HTML về trình duyệt → khách thấy trang sản phẩm
 ```
 
-**Quy tắc đặt tên URL** (cấu hình ở [Program.cs:70](Program.cs#L70)):
+**Quy tắc đặt tên URL** (cấu hình ở [Program.cs:82](Program.cs#L82)):
 
 ```
 {controller=Shop}/{action=Index}/{id?}
@@ -167,12 +167,12 @@ File: [Program.cs](Program.cs). Khi chạy `dotnet run`, máy chạy file này *
 
 | Dòng | Code | Ý nghĩa |
 |---|---|---|
-| 7–22 | `AddControllersWithViews(...)` | Bật MVC. Phần bên trong đổi thông báo lỗi dữ liệu (ví dụ gõ chữ vào ô số) sang tiếng Việt |
-| 24 | `WebEncoderOptions` | Giữ nguyên chữ tiếng Việt có dấu trong HTML (không biến thành `&#x1EA1;`) |
-| [25](Program.cs#L25) | `AddDbContext<ApplicationDbContext>(... UseSqlServer(...))` | Kết nối SQL Server. Chuỗi kết nối lấy từ `appsettings.json` → `ConnectionStrings:DefaultConnection` |
-| [26–40](Program.cs#L26) | `AddIdentity<ApplicationUser, IdentityRole>(...)` | Bật hệ thống tài khoản. Quy định mật khẩu: **ít nhất 8 ký tự, có số, chữ hoa, chữ thường, ký tự đặc biệt**. Email không được trùng. **Sai mật khẩu 5 lần → khóa 15 phút** |
-| [41–48](Program.cs#L41) | `ConfigureApplicationCookie` | Cookie đăng nhập: chưa đăng nhập thì chuyển tới `/TaiKhoan/DangNhap`; không đủ quyền thì tới `/TaiKhoan/KhongCoQuyen`. `HttpOnly` = JavaScript không đọc được cookie (chống đánh cắp) |
-| [49–56](Program.cs#L49) | `AddSession` | Bật **Session**: bộ nhớ tạm phía server cho từng người. **Giỏ hàng được lưu trong Session**. Hết hạn sau 2 giờ không hoạt động |
+| 7–24 | `AddControllersWithViews(...)` | Bật MVC. Phần bên trong đổi thông báo lỗi dữ liệu (ví dụ gõ chữ vào ô số) sang tiếng Việt |
+| 27 | `WebEncoderOptions` | Giữ nguyên chữ tiếng Việt có dấu trong HTML (không biến thành `&#x1EA1;`) |
+| [32](Program.cs#L32) | `AddDbContext<ApplicationDbContext>(... UseSqlServer(...))` | Kết nối SQL Server. Chuỗi kết nối lấy từ `appsettings.json` → `ConnectionStrings:DefaultConnection` |
+| [37–52](Program.cs#L37) | `AddIdentity<ApplicationUser, ApplicationRole>(...)` | Bật hệ thống tài khoản. Quy định mật khẩu: **ít nhất 8 ký tự, có số, chữ hoa, chữ thường, ký tự đặc biệt**. Email không được trùng. **Sai mật khẩu 5 lần → khóa 15 phút** |
+| [53–60](Program.cs#L53) | `ConfigureApplicationCookie` | Cookie đăng nhập: chưa đăng nhập thì chuyển tới `/TaiKhoan/DangNhap`; không đủ quyền thì tới `/TaiKhoan/KhongCoQuyen`. `HttpOnly` = JavaScript không đọc được cookie (chống đánh cắp) |
+| [62–68](Program.cs#L62) | `AddSession` | Bật **Session**: bộ nhớ tạm phía server cho từng người. **Giỏ hàng được lưu trong Session**. Hết hạn sau 2 giờ không hoạt động |
 
 ### Nửa 2: Pipeline xử lý request (`app.Use...`)
 
@@ -191,7 +191,7 @@ MapControllerRoute             → gọi đúng hàm trong controller
 
 **Vì sao thứ tự quan trọng?** Phải biết "là ai" (Authentication) trước rồi mới kiểm tra "được phép không" (Authorization).
 
-[Dòng 71](Program.cs#L71): `KhoiTaoDuLieu.InitializeAsync(...)` → tạo database và dữ liệu mẫu trước khi web chạy (xem phần 6.4).
+[Dòng 83](Program.cs#L83): `KhoiTaoDuLieu.InitializeAsync(...)` → tạo database và dữ liệu mẫu trước khi web chạy (xem phần 6.4).
 
 ---
 
@@ -224,21 +224,25 @@ public sealed class Product                       // → bảng SAN_PHAM
 
 | Lớp C# | Bảng (ERD) | Mô tả | Dòng |
 |---|---|---|---|
-| `ApplicationUser` | NGUOI_DUNG | Tài khoản. Kế thừa `IdentityUser` (đã có sẵn Email, PasswordHash, PhoneNumber…), thêm `FullName`, `Address`, `CreatedAt` | [6](Models/ThucThe.cs#L6) |
-| `ProductCategory` | NHOM_SAN_PHAM | Nhóm sản phẩm (Gốm sứ, Đồ gỗ…) | [13](Models/ThucThe.cs#L13) |
-| `Supplier` | NHA_CUNG_CAP | Nhà cung cấp | [21](Models/ThucThe.cs#L21) |
-| `Material` | CHAT_LIEU | Chất liệu (Gỗ hương, Tre…) | [31](Models/ThucThe.cs#L31) |
-| `UsagePurpose` | MUC_DICH | Mục đích (Quà tặng, Trang trí…) | [38](Models/ThucThe.cs#L38) |
-| `Product` | SAN_PHAM | Sản phẩm | [45](Models/ThucThe.cs#L45) |
-| `ProductImage` | HINH_ANH | Ảnh sản phẩm (`IsPrimary` = ảnh chính) | [73](Models/ThucThe.cs#L73) |
-| `ProductMaterial` | LAM_TU | Bảng nối sản phẩm ↔ chất liệu (nhiều–nhiều) | [83](Models/ThucThe.cs#L83) |
-| `ProductPurpose` | PHU_HOP | Bảng nối sản phẩm ↔ mục đích | [84](Models/ThucThe.cs#L84) |
-| `ProductSupplier` | CUNG_CAP | Bảng nối sản phẩm ↔ nhà cung cấp | [85](Models/ThucThe.cs#L85) |
-| `CustomerOrder` | DON_HANG | Đơn hàng. `Code` = mã đơn hiển thị cho khách (vd `MV2612141530ABCDE`) | [87](Models/ThucThe.cs#L87) |
-| `OrderItem` | CHI_TIET_DON_HANG | Từng dòng trong đơn: sản phẩm, số lượng, **đơn giá tại lúc mua** | [102](Models/ThucThe.cs#L102) |
-| `Payment` | THANH_TOAN | Thanh toán của đơn (1 đơn – 1 thanh toán) | [114](Models/ThucThe.cs#L114) |
-| `Shipment` | GIAO_HANG | Giao hàng: người nhận, SĐT, địa chỉ, phí, mã vận đơn | [126](Models/ThucThe.cs#L126) |
-| `ProductReview` | DANH_GIA | Đánh giá 1–5 sao | [169](Models/ThucThe.cs#L169) |
+| `ApplicationUser` | NGUOI_DUNG | Tài khoản. Kế thừa `IdentityUser` (đã có sẵn Email, PasswordHash, PhoneNumber…), thêm `FullName`, `AccountStatus`, `CreatedAt` | [7](Models/ThucThe.cs#L7) |
+| `ProductCategory` | NHOM_SAN_PHAM | Nhóm sản phẩm (Gốm sứ, Đồ gỗ…) | [139](Models/ThucThe.cs#L139) |
+| `Supplier` | NHA_CUNG_CAP | Nhà cung cấp | [151](Models/ThucThe.cs#L151) |
+| `Material` | CHAT_LIEU | Chất liệu (Gỗ hương, Tre…) | [180](Models/ThucThe.cs#L180) |
+| `UsagePurpose` | MUC_DICH | Mục đích (Quà tặng, Trang trí…) | [192](Models/ThucThe.cs#L192) |
+| `Product` | SAN_PHAM | Sản phẩm | [204](Models/ThucThe.cs#L204) |
+| `ProductImage` | HINH_ANH | Ảnh sản phẩm (`IsPrimary` = ảnh chính) | [248](Models/ThucThe.cs#L248) |
+| `ProductMaterial` | LAM_TU | Bảng nối sản phẩm ↔ chất liệu (nhiều–nhiều) | [260](Models/ThucThe.cs#L260) |
+| `ProductPurpose` | PHU_HOP | Bảng nối sản phẩm ↔ mục đích | [268](Models/ThucThe.cs#L268) |
+| `ProductSupplier` | CUNG_CAP | Bảng nối sản phẩm ↔ nhà cung cấp | [276](Models/ThucThe.cs#L276) |
+| `CustomerOrder` | DON_HANG | Đơn hàng. `DisplayCode` = mã hiển thị cho khách, tạo từ `MaDH` (vd `DH00012`), không lưu thành cột | [284](Models/ThucThe.cs#L284) |
+| `OrderItem` | CHI_TIET_DON_HANG | Từng dòng trong đơn: sản phẩm, số lượng, **đơn giá tại lúc mua** | [312](Models/ThucThe.cs#L312) |
+| `Payment` | THANH_TOAN | Thanh toán của đơn (1 đơn – 1 thanh toán) | [326](Models/ThucThe.cs#L326) |
+| `Shipment` | GIAO_HANG | Giao hàng: người nhận, SĐT, địa chỉ, phí, mã vận đơn | [345](Models/ThucThe.cs#L345) |
+| `CustomerProfile` | KHACH_HANG | Hồ sơ khách, khóa chính cũng là `MaND` | [41](Models/ThucThe.cs#L41) |
+| `StaffProfile` | NHAN_VIEN | Hồ sơ nhân viên: chức vụ, ngày vào làm, trạng thái | [54](Models/ThucThe.cs#L54) |
+| `Province`, `Ward` | TINH_THANH, PHUONG_XA | Địa chỉ hai cấp: tỉnh/thành và phường/xã | [69](Models/ThucThe.cs#L69) |
+| `Country` | QUOC_GIA | Quốc gia của nhà cung cấp | [100](Models/ThucThe.cs#L100) |
+| `PaymentMethod` | PHUONG_THUC_TT | Phương thức thanh toán | [112](Models/ThucThe.cs#L112) |
 
 **Vì sao `OrderItem` lưu cả `ProductName` và `UnitPrice`?** Vì giá và tên sản phẩm có thể thay đổi sau này. Đơn hàng cũ phải giữ đúng giá **tại thời điểm mua**, giống hóa đơn giấy.
 
@@ -250,22 +254,21 @@ Chúng chỉ dùng để nhận dữ liệu người dùng gõ vào form và ki�
 
 | Lớp | Form | Dòng |
 |---|---|---|
-| `LoginInput` | Đăng nhập | [217](Models/ThucThe.cs#L217) |
-| `RegisterInput` | Đăng ký (có `[Compare]` kiểm tra nhập lại mật khẩu khớp) | [223](Models/ThucThe.cs#L223) |
-| `ProfileInput` | Sửa hồ sơ | [232](Models/ThucThe.cs#L232) |
-| `ChangePasswordInput` | Đổi mật khẩu | [194](Models/ThucThe.cs#L194) |
-| `CustomerInput` | Thông tin giao hàng khi đặt | [141](Models/ThucThe.cs#L141) |
-| `ProductInput` | Form thêm/sửa sản phẩm của admin (có cả file ảnh `IFormFile`) | [150](Models/ThucThe.cs#L150) |
-| `ReviewInput` | Viết đánh giá | [188](Models/ThucThe.cs#L188) |
-| `CreateUserInput` | Admin tạo tài khoản | [201](Models/ThucThe.cs#L201) |
+| `LoginInput` | Đăng nhập | [541](Models/ThucThe.cs#L541) |
+| `RegisterInput` | Đăng ký (có `[Compare]` kiểm tra nhập lại mật khẩu khớp) | [558](Models/ThucThe.cs#L558) |
+| `ProfileInput` | Sửa hồ sơ | [599](Models/ThucThe.cs#L599) |
+| `ChangePasswordInput` | Đổi mật khẩu | [479](Models/ThucThe.cs#L479) |
+| `CustomerInput` | Thông tin giao hàng khi đặt | [376](Models/ThucThe.cs#L376) |
+| `ProductInput` | Form thêm/sửa sản phẩm của admin (có cả file ảnh `IFormFile`) | [409](Models/ThucThe.cs#L409) |
+| `CreateUserInput` | Admin tạo tài khoản | [499](Models/ThucThe.cs#L499) |
 
 **Vì sao tách lớp Input riêng mà không dùng thẳng lớp `Product`?** Để người dùng chỉ gửi được đúng các trường cho phép. Nếu dùng thẳng lớp thực thể, kẻ xấu có thể gửi thêm trường ẩn (ví dụ `Stock=99999`). Lỗi này gọi là **over-posting**.
 
 ### 5.4. Lớp phụ
 
-- `CartItem` ([66](Models/ThucThe.cs#L66)): một dòng trong giỏ hàng (sản phẩm + số lượng + thành tiền). Không lưu database.
-- `ShopRules` ([181](Models/ThucThe.cs#L181)): quy tắc phí ship. **Đơn từ 1.000.000₫ miễn phí giao hàng, dưới mức đó phí 30.000₫.**
-- `InputRules` ([210](Models/ThucThe.cs#L210)): mẫu kiểm tra số điện thoại (biểu thức chính quy – Regex) dùng chung cho mọi form.
+- `CartItem` ([241](Models/ThucThe.cs#L241)): một dòng trong giỏ hàng (sản phẩm + số lượng + thành tiền). Không lưu database.
+- `ShopRules` ([470](Models/ThucThe.cs#L470)): quy tắc phí ship. **Đơn từ 1.000.000₫ miễn phí giao hàng, dưới mức đó phí 30.000₫.**
+- `InputRules` ([534](Models/ThucThe.cs#L534)): mẫu kiểm tra số điện thoại (biểu thức chính quy – Regex) dùng chung cho mọi form.
 
 ---
 
@@ -294,7 +297,7 @@ EF Core tự dịch ra câu SQL ở trên. Cách viết `Where`, `OrderBy`, `Sel
 File: [DuLieu/ApplicationDbContext.cs](DuLieu/ApplicationDbContext.cs)
 
 ```csharp
-public sealed class ApplicationDbContext(...) : IdentityDbContext<ApplicationUser, IdentityRole, string>(options)
+public sealed class ApplicationDbContext(...) : IdentityDbContext<ApplicationUser, ApplicationRole, string>(options)
 {
     public DbSet<Product> Products => Set<Product>();   // db.Products ≈ bảng SAN_PHAM
     public DbSet<CustomerOrder> Orders => ...;           // db.Orders   ≈ bảng DON_HANG
@@ -306,10 +309,9 @@ public sealed class ApplicationDbContext(...) : IdentityDbContext<ApplicationUse
 - Hàm `OnModelCreating` cấu hình thêm những gì Data Annotations không nói được:
   - `HasPrecision(18, 2)`: kiểu tiền `decimal(18,2)` (18 chữ số, 2 số lẻ).
   - `HasKey(x => new { x.ProductId, x.MaterialId })`: **khóa chính kép** cho bảng nối.
-  - `HasIndex(x => x.Code).IsUnique()`: mã đơn **không được trùng**.
+  - `HasIndex(x => x.OrderId).IsUnique()` ở `Payment` và `Shipment`: mỗi đơn chỉ có **một** thanh toán và **một** giao hàng.
   - `OnDelete(DeleteBehavior.Restrict)`: **không cho xóa** sản phẩm đã nằm trong đơn hàng (giữ lịch sử).
-  - `OnDelete(DeleteBehavior.Cascade)`: xóa sản phẩm thì **xóa luôn** đánh giá của nó.
-  - Một khách chỉ đánh giá một sản phẩm một lần: index unique trên `(ProductId, UserId)`.
+  - `OnDelete(DeleteBehavior.Cascade)`: xóa tài khoản thì **xóa luôn** hồ sơ khách hàng, nhân viên của tài khoản đó.
   - Cuối cùng gọi `LuocDoTiengViet.Apply(b)` để đổi tên bảng/cột sang tiếng Việt.
 
 ### 6.3. LuocDoTiengViet — tên bảng tiếng Việt theo ERD
@@ -332,21 +334,26 @@ Map<Product>("Products", "SAN_PHAM", ("Id", "MaSP"), ("Name", "TenSP"), ("Price"
 
 | Bảng | Cột |
 |---|---|
-| NGUOI_DUNG | MaND, HoTen, Email, TenDangNhap, MatKhauHash, SDT, DiaChi, NgayTaoTK, KhoaDen (+ các cột kỹ thuật của Identity) |
-| VAI_TRO | MaVaiTro, TenVaiTro |
+| NGUOI_DUNG | MaND, HoTen, Email, TenDangNhap, MatKhauHash, SDT, TrangThaiTK, NgayTaoTK, KhoaDen (+ các cột kỹ thuật của Identity) |
+| VAI_TRO | MaVaiTro, TenVaiTro, MoTaVaiTro (+ các cột kỹ thuật của Identity) |
 | NGUOI_DUNG_VAI_TRO | MaND, MaVaiTro |
 | NHOM_SAN_PHAM | MaNhom, TenNhom, MoTaNhom |
-| CHAT_LIEU | MaChatLieu, TenChatLieu |
-| MUC_DICH | MaMucDich, TenMucDich |
-| NHA_CUNG_CAP | MaNCC, TenNCC, SDTNCC, EmailNCC, DiaChiNCC |
-| SAN_PHAM | MaSP, MaNhom, TenSP, MoTaSP, GiaBan, SoLuongTon, KichThuoc, TrongLuong, XuatXu, TrangThaiSP, NgayTaoSP, PhienBan |
+| CHAT_LIEU | MaChatLieu, TenChatLieu, MoTaChatLieu |
+| MUC_DICH | MaMucDich, TenMucDich, MoTaMucDich |
+| NHA_CUNG_CAP | MaNCC, TenNCC, EmailNCC, SDTNCC, DiaChiNCC, GhiChuNCC, MaQG, MaPhuong |
+| SAN_PHAM | MaSP, MaNhom, TenSP, MoTaSP, GiaBan, SoLuongTon, KichThuoc, TrongLuong, PhienBan, XuatXu, TrangThaiSP, NgayTaoSP |
 | HINH_ANH | MaHinh, MaSP, DuongDan, LaAnhChinh, ThuTu |
 | LAM_TU / PHU_HOP / CUNG_CAP | (MaSP, MaChatLieu) / (MaSP, MaMucDich) / (MaSP, MaNCC) |
-| DON_HANG | MaDH, MaTraCuu, MaND, NgayDat, TongTien, TrangThaiDH, GhiChuDH |
+| DON_HANG | MaDH, MaND, MaNV, NgayDat, TrangThaiDH, GhiChuDH, TongTien |
 | CHI_TIET_DON_HANG | MaCTDH, MaDH, MaSP, TenSP, SoLuong, DonGia |
-| THANH_TOAN | MaTT, MaDH, PhuongThucTT, SoTien, TrangThaiTT, NgayTT, MaGiaoDich |
-| GIAO_HANG | MaGiao, MaDH, TenNguoiNhan, SDTNhan, DiaChiGiao, PhiVanChuyen, MaVanDon, TrangThaiGiao, NgayGui, NgayNhan |
-| DANH_GIA | MaDG, MaSP, MaND, SoSao, NoiDung, NgayDG |
+| THANH_TOAN | MaTT, MaDH, MaPT, TrangThaiTT, SoTien, MaGiaoDich, NgayTT |
+| GIAO_HANG | MaGiao, MaDH, TenNguoiNhan, SDTNhan, DiaChiGiao, MaPhuong, PhiVanChuyen, MaVanDon, TrangThaiGiao, NgayGui, NgayNhan |
+| KHACH_HANG | MaND, NgaySinh, GioiTinh, NgayDangKy |
+| NHAN_VIEN | MaND, ChucVu, NgayVaoLam, TrangThaiLV |
+| TINH_THANH | MaTinh, TenTinh, LoaiDonViTinh |
+| PHUONG_XA | MaPhuong, MaTinh, TenPhuong, LoaiDonViPhuong |
+| QUOC_GIA | MaQG, TenQG, MaISO |
+| PHUONG_THUC_TT | MaPT, TenPT, MoTaPT |
 
 ### 6.4. KhoiTaoDuLieu — tự tạo database và dữ liệu mẫu
 
@@ -354,7 +361,7 @@ File: [DuLieu/KhoiTaoDuLieu.cs](DuLieu/KhoiTaoDuLieu.cs). Chạy mỗi lần web
 
 1. Nếu database cũ dùng tên tiếng Anh → đổi tên sang tiếng Việt.
 2. `EnsureCreatedAsync()`: **chưa có database thì tạo** toàn bộ bảng theo model. Có rồi thì bỏ qua.
-3. `UpgradeSchemaAsync`: tạo bổ sung bảng `DANH_GIA` nếu database cũ chưa có.
+3. `NangCapErd.RunAsync`: nâng cấp database cũ cho khớp ERD (thêm bảng địa chỉ, tách khách hàng và nhân viên, bỏ bảng `DANH_GIA` không còn dùng).
 4. Tạo 3 vai trò `Admin`, `Employee`, `Customer` nếu chưa có.
 5. Tạo tài khoản admin từ `appsettings.json` (`InitialAdmin:Email` / `Password`).
 6. Thêm 25 sản phẩm mẫu (6 sản phẩm ban đầu + 19 sản phẩm mở rộng) nếu chưa có.
@@ -375,7 +382,7 @@ var product = await db.Products
 
 **Ghi:**
 ```csharp
-db.Reviews.Add(review);              // đánh dấu "sẽ thêm"
+db.Orders.Add(order);                // đánh dấu "sẽ thêm"
 product.Stock -= 1;                  // sửa thuộc tính → EF tự nhận biết "đã thay đổi"
 await db.SaveChangesAsync();         // LÚC NÀY mới thật sự chạy INSERT / UPDATE xuống SQL Server
 ```
@@ -393,7 +400,7 @@ public sealed class CuaHangController(ApplicationDbContext db) : Controller   //
 {
     public async Task<IActionResult> Index(...) { ... return View(model); }    // trả về trang HTML
     [HttpPost, ValidateAntiForgeryToken]                                        // chỉ nhận POST, kiểm tra token chống giả mạo
-    public async Task<IActionResult> Review(...) { ... return Redirect(...); }  // xử lý xong thì chuyển trang
+    public async Task<IActionResult> Them(...) { ... return RedirectToAction(...); }  // xử lý xong thì chuyển trang
 }
 ```
 
@@ -435,24 +442,15 @@ File: [Controllers/CuaHangController.cs](Controllers/CuaHangController.cs)
 1. Tham số (`q`, `category`, `minPrice`, `sort`, `page`…) **tự lấy từ URL** (gọi là **Model Binding**). Ví dụ `/?category=Gốm sứ&sort=price_asc&page=2`.
 2. Bắt đầu với "sản phẩm đang bán": `db.Products.Where(p => p.Status == "Active")`.
 3. Người dùng chọn bộ lọc nào thì **nối thêm** `Where` đó: tìm theo tên/mô tả, nhóm, chất liệu, mục đích, khoảng giá, còn hàng. Đến đây **chưa chạy SQL**; EF chỉ đang "ghép" câu truy vấn.
-4. Sắp xếp bằng `switch`: mới nhất / giá tăng / giá giảm / tên A–Z / đánh giá cao.
+4. Sắp xếp bằng `switch`: mới nhất / giá tăng / giá giảm / tên A–Z.
 5. `CountAsync()` đếm tổng số sản phẩm → tính tổng số trang (9 sản phẩm/trang). `Math.Clamp` giữ số trang trong khoảng hợp lệ (gõ `page=999` thì về trang cuối).
 6. `Skip((page-1)*9).Take(9)` → **phân trang**: bỏ qua các trang trước, lấy 9 cái.
-7. Lấy điểm đánh giá trung bình (`RatingsAsync`: `GroupBy` theo sản phẩm, tính `Average` và `Count`).
-8. Gói tất cả vào `ShopIndexViewModel` → `return View(model)`.
+7. Gói tất cả vào `ShopIndexViewModel` → `return View(model)`.
 
-**`SanPham(id)` — Chi tiết sản phẩm** ([dòng 56](Controllers/CuaHangController.cs#L56))
+**`SanPham(id)` — Chi tiết sản phẩm** ([dòng 94](Controllers/CuaHangController.cs#L94))
 
 - Lấy sản phẩm kèm nhóm, ảnh, chất liệu, mục đích. Không có hoặc đang ẩn → 404.
 - Lấy tối đa 4 **sản phẩm liên quan** (cùng nhóm, ưu tiên còn hàng).
-- Lấy danh sách đánh giá.
-- Kiểm tra người đang xem **đã mua và nhận món này chưa** (có đơn "Đã giao" chứa sản phẩm) → nếu có thì hiện nút "Viết đánh giá".
-
-**`Review` — Gửi đánh giá** ([dòng 71](Controllers/CuaHangController.cs#L71))
-
-- `[Authorize]`: phải đăng nhập.
-- **Chỉ ai đã nhận hàng thành công** mới được đánh giá (`HasReceivedAsync`).
-- Mỗi người 1 đánh giá cho 1 sản phẩm: đã có thì **sửa**, chưa có thì **thêm**.
 
 ---
 
@@ -471,16 +469,16 @@ Nhờ vậy **chưa đăng nhập vẫn thêm được vào giỏ**; chỉ lúc 
 
 | Action | Làm gì | Dòng |
 |---|---|---|
-| `Index` | Xem giỏ. `ItemsAsync` đọc lại giá và tồn kho **mới nhất từ database** (không tin số lưu trong giỏ) | [24](Controllers/GioHangController.cs#L24) |
-| `Them` | Thêm vào giỏ. Không vượt tồn kho, tối đa 20 cái/món | [26](Controllers/GioHangController.cs#L26) |
-| `CapNhat` | Sửa số lượng; nhập 0 = xóa | [34](Controllers/GioHangController.cs#L34) |
-| `Xoa` / `XoaHet` | Xóa 1 món / xóa hết | [41](Controllers/GioHangController.cs#L41) |
-| `DatHang` (GET) | Trang điền thông tin giao hàng; điền sẵn tên, SĐT, địa chỉ từ hồ sơ | [51](Controllers/GioHangController.cs#L51) |
-| **`DatHang` (POST)** | **ĐẶT HÀNG** — xem kỹ ở [phần 9.1](#91-đặt-hàng--quan-trọng-nhất) | [58](Controllers/GioHangController.cs#L58) |
-| `DonHang` | Danh sách đơn của tôi, lọc theo trạng thái | [87](Controllers/GioHangController.cs#L87) |
-| `ChiTietDonHang` | Chi tiết 1 đơn (chỉ xem được **đơn của chính mình**) + chỗ viết đánh giá nếu đã giao | [96](Controllers/GioHangController.cs#L96) |
-| `HuyDon` | Khách tự hủy — chỉ khi đơn còn "Chờ xác nhận" và chưa thanh toán | [113](Controllers/GioHangController.cs#L113) |
-| `DatLai` | Mua lại: bỏ các món của đơn cũ vào giỏ (chỉ món còn bán, còn hàng) | [125](Controllers/GioHangController.cs#L125) |
+| `Index` | Xem giỏ. `ItemsAsync` đọc lại giá và tồn kho **mới nhất từ database** (không tin số lưu trong giỏ) | [46](Controllers/GioHangController.cs#L46) |
+| `Them` | Thêm vào giỏ. Không vượt tồn kho, tối đa 20 cái/món; số lượng bị giảm thì báo cho khách (`LimitNotice`) | [55](Controllers/GioHangController.cs#L55) |
+| `CapNhat` | Sửa số lượng; nhập 0 = xóa | [76](Controllers/GioHangController.cs#L76) |
+| `Xoa` / `XoaHet` | Xóa 1 món / xóa hết | [98](Controllers/GioHangController.cs#L98) |
+| `DatHang` (GET) | Trang điền thông tin giao hàng; điền sẵn tên, SĐT, địa chỉ của lần mua trước | [118](Controllers/GioHangController.cs#L118) |
+| **`DatHang` (POST)** | **ĐẶT HÀNG** — xem kỹ ở [phần 9.1](#91-đặt-hàng--quan-trọng-nhất) | [148](Controllers/GioHangController.cs#L148) |
+| `DonHang` | Danh sách đơn của tôi, lọc theo trạng thái | [267](Controllers/GioHangController.cs#L267) |
+| `ChiTietDonHang` | Chi tiết 1 đơn (chỉ xem được **đơn của chính mình**) | [285](Controllers/GioHangController.cs#L285) |
+| `HuyDon` | Khách tự hủy — chỉ khi đơn còn "Chờ xác nhận" và chưa thanh toán | [310](Controllers/GioHangController.cs#L310) |
+| `DatLai` | Mua lại: bỏ các món của đơn cũ vào giỏ (chỉ món còn bán, còn hàng) | [333](Controllers/GioHangController.cs#L333) |
 
 ---
 
@@ -492,11 +490,11 @@ File: [Controllers/TaiKhoanController.cs](Controllers/TaiKhoanController.cs). Ha
 
 | Action | Làm gì | Dòng |
 |---|---|---|
-| `DangNhap` (POST) | `PasswordSignInAsync(email, mật khẩu, false, true)`; tham số cuối `true` = **bật khóa khi sai nhiều lần**. Thành công → về trang trước đó (`returnUrl`) | [12](Controllers/TaiKhoanController.cs#L12) |
-| `DangKy` (POST) | Kiểm tra form → `users.CreateAsync(user, password)` (**tự băm mật khẩu**) → gán vai trò `Customer` → đăng nhập luôn | [22](Controllers/TaiKhoanController.cs#L22) |
-| `DangXuat` | Xóa cookie đăng nhập. Là POST để trang lạ không đăng xuất mình được | [35](Controllers/TaiKhoanController.cs#L35) |
-| `HoSo` | Xem/sửa họ tên, SĐT, địa chỉ | [37](Controllers/TaiKhoanController.cs#L37) |
-| `DoiMatKhau` | `ChangePasswordAsync` (phải đúng mật khẩu cũ) → `RefreshSignInAsync` làm mới cookie | [51](Controllers/TaiKhoanController.cs#L51) |
+| `DangNhap` (POST) | `PasswordSignInAsync(email, mật khẩu, false, true)`; tham số cuối `true` = **bật khóa khi sai nhiều lần**. Thành công → về trang trước đó (`returnUrl`) | [25](Controllers/TaiKhoanController.cs#L25) |
+| `DangKy` (POST) | Kiểm tra form → `users.CreateAsync(user, password)` (**tự băm mật khẩu**) → gán vai trò `Customer` → đăng nhập luôn | [57](Controllers/TaiKhoanController.cs#L57) |
+| `DangXuat` | Xóa cookie đăng nhập. Là POST để trang lạ không đăng xuất mình được | [88](Controllers/TaiKhoanController.cs#L88) |
+| `HoSo` | Xem/sửa họ tên, SĐT, ngày sinh, giới tính | [98](Controllers/TaiKhoanController.cs#L98) |
+| `DoiMatKhau` | `ChangePasswordAsync` (phải đúng mật khẩu cũ) → `RefreshSignInAsync` làm mới cookie | [153](Controllers/TaiKhoanController.cs#L153) |
 | `RedirectToLocal` | Chỉ cho chuyển về **địa chỉ nội bộ** (`Url.IsLocalUrl`) → chống **Open Redirect** (kẻ xấu gửi link đăng nhập rồi đẩy nạn nhân sang web lừa đảo) | |
 
 **`ModelState.IsValid`** là gì? Sau khi Model Binding đổ dữ liệu form vào lớp Input, MVC kiểm tra các `[Required]`, `[Range]`, `[EmailAddress]`… Có lỗi thì `IsValid = false` → trả lại form kèm thông báo lỗi.
@@ -509,11 +507,11 @@ File: [Controllers/NhanVienController.cs](Controllers/NhanVienController.cs). C�
 
 | Action | Làm gì | Dòng |
 |---|---|---|
-| `DonHang` | Danh sách mọi đơn; tìm theo mã đơn / tên khách / SĐT; lọc trạng thái | [12](Controllers/NhanVienController.cs#L12) |
-| `ChiTietDonHang` | Chi tiết đơn (in phiếu được) | [21](Controllers/NhanVienController.cs#L21) |
-| `CapNhatTrangThai` | Đổi trạng thái đơn theo quy tắc của `OrderWorkflow` (phần 9.2). Giao thành công thì ghi ngày nhận; đơn COD tự chuyển "Đã thanh toán" | [28](Controllers/NhanVienController.cs#L28) |
-| `CapNhatVanChuyen` | Nhập mã vận đơn, sửa phí ship → **tính lại tổng tiền** | [65](Controllers/NhanVienController.cs#L65) |
-| `XacNhanThanhToan` | Xác nhận đã nhận chuyển khoản (cho các đơn cũ dùng chuyển khoản; hiện tại khi đặt hàng chỉ còn COD) | [87](Controllers/NhanVienController.cs#L87) |
+| `DonHang` | Danh sách mọi đơn; tìm theo mã đơn / tên khách / SĐT; lọc trạng thái | [13](Controllers/NhanVienController.cs#L13) |
+| `ChiTietDonHang` | Chi tiết đơn (in phiếu được) | [40](Controllers/NhanVienController.cs#L40) |
+| `CapNhatTrangThai` | Đổi trạng thái đơn theo quy tắc của `OrderWorkflow` (phần 9.2). Giao thành công thì ghi ngày nhận; đơn COD tự chuyển "Đã thanh toán" | [58](Controllers/NhanVienController.cs#L58) |
+| `CapNhatVanChuyen` | Nhập mã vận đơn, sửa phí ship → **tính lại tổng tiền** | [109](Controllers/NhanVienController.cs#L109) |
+| `XacNhanThanhToan` | Xác nhận đã nhận chuyển khoản (cho các đơn cũ dùng chuyển khoản; hiện tại khi đặt hàng chỉ còn COD) | [143](Controllers/NhanVienController.cs#L143) |
 
 ---
 
@@ -521,41 +519,39 @@ File: [Controllers/NhanVienController.cs](Controllers/NhanVienController.cs). C�
 
 File: [Controllers/QuanTriController.cs](Controllers/QuanTriController.cs). Có `[Authorize(Roles = "Admin")]` → **chỉ Admin vào được**.
 
-**Bảng điều khiển** — `Index` ([16](Controllers/QuanTriController.cs#L16)): đếm số sản phẩm, đơn, đơn chờ xử lý, doanh thu (chỉ tính đơn **đã thanh toán và không bị hủy**), số khách, sản phẩm sắp hết hàng (tồn < 5), 8 đơn mới nhất.
+**Bảng điều khiển** — `Index` ([21](Controllers/QuanTriController.cs#L21)): đếm số sản phẩm, đơn, đơn chờ xử lý, doanh thu (chỉ tính đơn **đã thanh toán và không bị hủy**), số khách, sản phẩm sắp hết hàng (tồn < 5), 8 đơn mới nhất.
 
 **Quản lý sản phẩm:**
 
 | Action | Làm gì | Dòng |
 |---|---|---|
-| `DanhSachSanPham` | Danh sách; lọc theo tên, trạng thái, nhóm, sắp hết hàng | [28](Controllers/QuanTriController.cs#L28) |
-| `SanPham(id)` | Form thêm (id rỗng) hoặc sửa | [39](Controllers/QuanTriController.cs#L39) |
-| **`LuuSanPham`** | Lưu sản phẩm, xem chi tiết bên dưới | [48](Controllers/QuanTriController.cs#L48) |
-| `XoaSanPham` | Sản phẩm **đã có trong đơn hàng → chỉ ẩn**, không xóa (giữ lịch sử đơn). Chưa ai mua → xóa thật, xóa cả file ảnh | [89](Controllers/QuanTriController.cs#L89) |
-| `DoiTrangThaiSanPham` | Ẩn ↔ hiện | [97](Controllers/QuanTriController.cs#L97) |
-| `DatAnhChinh` / `XoaAnh` | Chọn ảnh chính / xóa ảnh (xóa ảnh chính thì ảnh kế tiếp thành ảnh chính) | [105](Controllers/QuanTriController.cs#L105) |
+| `DanhSachSanPham` | Danh sách; lọc theo tên, trạng thái, nhóm, sắp hết hàng | [54](Controllers/QuanTriController.cs#L54) |
+| `SanPham(id)` | Form thêm (id rỗng) hoặc sửa | [78](Controllers/QuanTriController.cs#L78) |
+| **`LuuSanPham`** | Lưu sản phẩm, xem chi tiết bên dưới | [115](Controllers/QuanTriController.cs#L115) |
+| `XoaSanPham` | Sản phẩm **đã có trong đơn hàng → chỉ ẩn**, không xóa (giữ lịch sử đơn). Chưa ai mua → xóa thật, xóa cả file ảnh | [222](Controllers/QuanTriController.cs#L222) |
+| `DoiTrangThaiSanPham` | Ẩn ↔ hiện | [247](Controllers/QuanTriController.cs#L247) |
+| `DatAnhChinh` / `XoaAnh` | Chọn ảnh chính / xóa ảnh (xóa ảnh chính thì ảnh kế tiếp thành ảnh chính) | [260](Controllers/QuanTriController.cs#L260) |
 
 **`LuuSanPham` làm gì, theo thứ tự:**
 1. Kiểm tra nhóm sản phẩm có tồn tại.
-2. Kiểm tra ảnh tải lên: **≤ 5 MB**, đuôi `.jpg/.png/.webp`, **và đọc vài byte đầu của file** xem có đúng là ảnh thật không (`IsImageAsync` — [dòng 271](Controllers/QuanTriController.cs#L271)). Kỹ thuật này gọi là kiểm tra "magic number": file JPG luôn bắt đầu bằng `FF D8 FF`, PNG bắt đầu bằng `89 50 4E 47…`. Nhờ vậy, đổi tên file `virus.exe` thành `virus.jpg` vẫn bị chặn.
+2. Kiểm tra ảnh tải lên: **≤ 5 MB**, đuôi `.jpg/.png/.webp`, **và đọc vài byte đầu của file** xem có đúng là ảnh thật không (`IsImageAsync` — [dòng 140](Controllers/QuanTriController.cs#L140)). Kỹ thuật này gọi là kiểm tra "magic number": file JPG luôn bắt đầu bằng `FF D8 FF`, PNG bắt đầu bằng `89 50 4E 47…`. Nhờ vậy, đổi tên file `virus.exe` thành `virus.jpg` vẫn bị chặn.
 3. Chất liệu được gõ tự do, cách nhau bằng dấu phẩy ("Tre, vải lụa"). `ParseMaterialNames` tách chuỗi, bỏ trùng; `ResolveMaterialsAsync` dùng lại chất liệu đã có hoặc tạo mới.
 4. Lưu file ảnh vào `wwwroot/images/products/` với **tên ngẫu nhiên GUID** (không dùng tên gốc → tránh trùng tên và tránh tên file độc hại).
 5. Gán dữ liệu từ form vào `Product`, cập nhật các liên kết chất liệu / mục đích / nhà cung cấp.
 6. `SaveChangesAsync()`.
 
-**Danh mục phụ** (dòng 121–167): Thêm / sửa / xóa **nhóm sản phẩm, chất liệu, mục đích, nhà cung cấp**. Quy tắc chung: **đang có sản phẩm dùng thì không cho xóa**.
+**Danh mục phụ** (từ dòng 302): Thêm / sửa / xóa **nhóm sản phẩm, chất liệu, mục đích, nhà cung cấp**. Quy tắc chung: **đang có sản phẩm dùng thì không cho xóa**.
 
 **Tài khoản:**
 
 | Action | Làm gì | Dòng |
 |---|---|---|
-| `NguoiDung` | Danh sách, tìm, lọc theo vai trò | [169](Controllers/QuanTriController.cs#L169) |
-| `TaoNguoiDung` | Tạo tài khoản nhân viên / khách / admin | [182](Controllers/QuanTriController.cs#L182) |
-| `DatVaiTro` | Đổi vai trò. **Admin không thể tự gỡ quyền admin của mình** (tránh mất quyền quản trị). `UpdateSecurityStampAsync` buộc người đó đăng nhập lại để nhận quyền mới | [198](Controllers/QuanTriController.cs#L198) |
-| `KhoaTaiKhoan` | Khóa / mở khóa. Khóa = đặt `LockoutEnd` = vô hạn. **Không tự khóa chính mình** | [207](Controllers/QuanTriController.cs#L207) |
+| `NguoiDung` | Danh sách, tìm, lọc theo vai trò | [762](Controllers/QuanTriController.cs#L762) |
+| `TaoNguoiDung` | Tạo tài khoản nhân viên / khách / admin | [797](Controllers/QuanTriController.cs#L797) |
+| `DatVaiTro` | Đổi vai trò. **Admin không thể tự gỡ quyền admin của mình** (tránh mất quyền quản trị). `UpdateSecurityStampAsync` buộc người đó đăng nhập lại để nhận quyền mới | [838](Controllers/QuanTriController.cs#L838) |
+| `KhoaTaiKhoan` | Khóa / mở khóa. Khóa = đặt `LockoutEnd` = vô hạn. **Không tự khóa chính mình** | [864](Controllers/QuanTriController.cs#L864) |
 
-**Đánh giá:** `Reviews` / `DeleteReview` — xem, lọc theo số sao, xóa đánh giá xấu.
-
-**Thống kê** — `BaoCao` ([220](Controllers/QuanTriController.cs#L220)):
+**Thống kê** — `BaoCao` ([931](Controllers/QuanTriController.cs#L931)):
 - Chọn **năm / quý / tháng** → tính ngày bắt đầu, ngày kết thúc.
 - Thời gian lưu trong DB theo **giờ UTC** (giờ quốc tế), nên phải đổi sang UTC trước khi so sánh.
 - Doanh thu = tổng tiền các đơn **đã thanh toán, không bị hủy**.
@@ -598,7 +594,7 @@ File `.cshtml` = HTML + C#. Dấu `@` chuyển sang C#:
 
 @foreach (var p in Model.Products) {               @* vòng lặp: mỗi sản phẩm 1 thẻ *@
     <article class="product-card">
-        <a asp-action="Product" asp-route-id="@p.Id">@p.Name</a>
+        <a asp-action="SanPham" asp-route-id="@p.Id">@p.Name</a>
         <strong>@p.Price.ToString("N0")₫</strong>   @* N0 = định dạng 485,000 *@
     </article>
 }
@@ -649,7 +645,7 @@ Chỉ có 3 việc nhỏ (website vẫn chạy được khi tắt JavaScript):
 
 ### 9.1. Đặt hàng — QUAN TRỌNG NHẤT
 
-[GioHangController.DatHang (POST) — dòng 58](Controllers/GioHangController.cs#L58)
+[GioHangController.DatHang (POST) — dòng 148](Controllers/GioHangController.cs#L148)
 
 ```
 Khách bấm "Xác nhận đặt hàng"
@@ -664,7 +660,7 @@ Khách bấm "Xác nhận đặt hàng"
  ├─ 4. Tính tiền: tạm tính = Σ (giá × số lượng);  phí ship = 0 nếu ≥ 1.000.000₫, ngược lại 30.000₫
  │
  ├─ 5. Tạo đơn hàng (CustomerOrder):
- │      - Mã đơn = "MV" + ngày giờ + 5 ký tự ngẫu nhiên   (vd MV2612141530A1B2C)
+ │      - Mã đơn hiển thị = "DH" + MaDH đủ 5 chữ số   (vd DH00012)
  │      - Mỗi món: TRỪ TỒN KHO, tạo OrderItem lưu tên + giá lúc mua
  │      - Tạo Payment (COD, "Thanh toán khi nhận hàng")
  │      - Tạo Shipment (người nhận, SĐT, địa chỉ, phí, "Chờ lấy hàng")
@@ -673,7 +669,7 @@ Khách bấm "Xác nhận đặt hàng"
  │
  ├─ 7. COMMIT TRANSACTION  → mọi thay đổi chính thức có hiệu lực
  │
- ├─ 8. Xóa giỏ hàng; lưu địa chỉ vào hồ sơ nếu khách chưa có
+ ├─ 8. Xóa giỏ hàng trong session
  │
  └─ 9. Chuyển sang trang chi tiết đơn + thông báo "Đặt hàng thành công!"
 ```
@@ -692,7 +688,7 @@ Khách bấm "Xác nhận đặt hàng"
             Đã hủy   (hoàn lại tồn kho)
 ```
 
-Luật (trong `OrderWorkflow.BlockReason` — [XuLyDonHang.cs:39](DuLieu/XuLyDonHang.cs#L39)):
+Luật (trong `OrderWorkflow.BlockReason` — [XuLyDonHang.cs:52](DuLieu/XuLyDonHang.cs#L52)):
 - **Không quay lui** (đang giao → chờ xác nhận: không được).
 - Được **nhảy bước** (chờ xác nhận → đã giao).
 - Đơn "Đã giao" hoặc "Đã hủy" thì **không đổi được nữa**.
@@ -701,11 +697,7 @@ Luật (trong `OrderWorkflow.BlockReason` — [XuLyDonHang.cs:39](DuLieu/XuLyDon
 
 **Khách tự hủy:** chỉ khi đơn còn "Chờ xác nhận" **và** chưa thanh toán (`CanCustomerCancel`).
 
-### 9.3. Đánh giá sản phẩm
-
-Khách phải **đăng nhập** + có đơn chứa sản phẩm ở trạng thái **"Đã giao"** → vào trang chi tiết đơn, viết đánh giá 1–5 sao. Mỗi người 1 đánh giá / sản phẩm (gửi lần nữa = sửa lại). Admin xóa được đánh giá.
-
-### 9.4. Đăng ký → đăng nhập
+### 9.3. Đăng ký → đăng nhập
 
 Đăng ký → Identity **băm mật khẩu** rồi lưu vào `MatKhauHash` (không lưu mật khẩu gốc) → gán vai trò Customer → tạo cookie đăng nhập. Những lần sau, mỗi request gửi kèm cookie, server đọc cookie biết người đó là ai và có vai trò gì.
 
@@ -737,22 +729,22 @@ Khách phải **đăng nhập** + có đơn chứa sản phẩm ở trạng thá
 
 ## 11. Kiểm thử (tests)
 
-Thư mục [KiemThu/ThuCongMyNghe.KiemThu](KiemThu/ThuCongMyNghe.KiemThu) — **65 test tự động** viết bằng xUnit.
+Thư mục [KiemThu/ThuCongMyNghe.KiemThu](KiemThu/ThuCongMyNghe.KiemThu) — **68 test tự động** viết bằng xUnit.
 
 - Mỗi lần chạy, bộ test **tạo một database tạm riêng** (`ThuCongMyNghe_Test_xxxx`), chạy web thật trong bộ nhớ (`WebApplicationFactory`), gửi request như trình duyệt thật, rồi kiểm tra kết quả. Chạy xong thì **xóa database tạm**, không đụng dữ liệu thật.
-- Kiểm tra: phân trang, lọc, sắp xếp, giỏ hàng, đặt hàng trừ tồn kho, hủy đơn hoàn kho, phân quyền, khóa tài khoản, tải ảnh, đánh giá, đổi tên database tiếng Việt…
+- Kiểm tra: phân trang, lọc, sắp xếp, giỏ hàng, đặt hàng trừ tồn kho, hủy đơn hoàn kho, phân quyền, khóa tài khoản, tải ảnh, đổi tên database tiếng Việt…
 - Chạy: `dotnet test KiemThu/ThuCongMyNghe.KiemThu`
 
 | File test | Kiểm tra |
 |---|---|
-| `ShopTests.cs` | Trang chủ, lọc, sắp xếp, phân trang, dữ liệu mẫu, nâng cấp database |
-| `CartAndOrderTests.cs` | Giỏ hàng, đặt hàng, tồn kho |
-| `OrderWorkflowTests.cs` | Luật chuyển trạng thái đơn |
-| `AccountAndAdminTests.cs` | Tài khoản, quyền admin |
-| `RegistrationTests.cs` | Đăng ký |
-| `ReviewAndStaffTests.cs` | Đánh giá, nhân viên |
-| `AdminProductFormTests.cs` | Form sản phẩm, ảnh |
-| `FormAuditTests.cs`, `BrowserFormTests.cs` | Mọi form có token, kiểm tra dữ liệu nhập |
+| `KiemThuCuaHang.cs` | Trang chủ, lọc, sắp xếp, phân trang, dữ liệu mẫu, nâng cấp database |
+| `KiemThuGioHangVaDonHang.cs` | Giỏ hàng, đặt hàng, tồn kho |
+| `KiemThuQuyTrinhDonHang.cs` | Luật chuyển trạng thái đơn |
+| `KiemThuTaiKhoanVaQuanTri.cs` | Tài khoản, quyền admin |
+| `KiemThuDangKy.cs` | Đăng ký |
+| `KiemThuNhanVienVaErd.cs` | Nhân viên, địa chỉ, tìm đơn |
+| `KiemThuFormSanPham.cs` | Form sản phẩm, ảnh |
+| `KiemThuRaSoatForm.cs`, `KiemThuFormTrinhDuyet.cs` | Mọi form có token, kiểm tra dữ liệu nhập |
 
 ---
 
@@ -836,10 +828,10 @@ Thư mục [KiemThu/ThuCongMyNghe.KiemThu](KiemThu/ThuCongMyNghe.KiemThu) — **
 > `ViewBag` chỉ sống trong 1 request (controller → view). `TempData` sống qua 1 lần chuyển trang (redirect), nên dùng cho thông báo kiểu "Đã lưu thành công" sau khi POST rồi redirect.
 
 **26. Bài em khác ERD ở đâu?** *(trả lời thành thật)*
-> Tên bảng/cột đã theo ERD. Khác biệt: chưa tách bảng con `NHAN_VIEN`/`KHACH_HANG` mà phân biệt bằng vai trò; chưa có bảng địa giới (`TINH_THANH`, `PHUONG_XA`, `QUOC_GIA`) và `PHUONG_THUC_TT`, nên địa chỉ và phương thức thanh toán đang lưu dạng chữ; chất liệu và nhà cung cấp em làm nhiều–nhiều vì thực tế một sản phẩm có thể làm từ nhiều chất liệu; khóa `MaND` là chuỗi GUID do Identity quy định. Em có thêm bảng `DANH_GIA` để làm chức năng đánh giá.
+> Tên bảng/cột đã theo ERD. Khác biệt: chất liệu và nhà cung cấp em làm nhiều–nhiều vì một sản phẩm có thể làm từ nhiều chất liệu, nhập từ nhiều nơi; mỗi đơn chỉ có một thanh toán và một lần giao; khóa `MaND` là chuỗi do Identity quy định; em thêm `TenSP` vào chi tiết đơn để giữ tên lúc mua và thêm `PhienBan` vào `SAN_PHAM` để kiểm soát cập nhật đồng thời.
 
 **27. Hướng phát triển?**
-> Thanh toán online (VNPay/MoMo), chọn tỉnh/phường khi giao hàng, gửi email xác nhận đơn, quên mật khẩu qua email, đưa web lên hosting, dùng Migration để quản lý thay đổi database.
+> Thanh toán online (VNPay/MoMo), nạp đủ danh sách phường/xã, gửi email xác nhận đơn, quên mật khẩu qua email, đưa web lên hosting, dùng Migration để quản lý thay đổi database.
 
 ---
 
@@ -883,7 +875,7 @@ Thư mục [KiemThu/ThuCongMyNghe.KiemThu](KiemThu/ThuCongMyNghe.KiemThu) — **
 | **Razor** | Cú pháp HTML + C# trong file `.cshtml` |
 | **Tag Helper** | Thuộc tính `asp-...` giúp sinh HTML/đường dẫn |
 | **Layout** | Khung trang dùng chung |
-| **Partial view** | Mảnh giao diện tái sử dụng (`_OrderReviews.cshtml`) |
+| **Partial view** | Mảnh giao diện tái sử dụng |
 
 ---
 
@@ -902,7 +894,7 @@ Thư mục [KiemThu/ThuCongMyNghe.KiemThu](KiemThu/ThuCongMyNghe.KiemThu) — **
 3. Giỏ hàng → sửa số lượng → Đặt hàng → bị bắt đăng nhập → **Đăng ký** tài khoản mới → điền thông tin → đặt hàng thành công.
 4. Mở SSMS → `SELECT * FROM DON_HANG` → thấy đơn vừa đặt; `SELECT TenSP, SoLuongTon FROM SAN_PHAM` → thấy tồn kho đã giảm.
 5. Đăng xuất → đăng nhập **admin** → Quản trị → bảng điều khiển → xử lý đơn: chuyển "Đang chuẩn bị" → "Đang giao" → "Đã giao".
-6. Đăng nhập lại tài khoản khách → vào đơn → **viết đánh giá** → về trang sản phẩm thấy đánh giá.
+6. Đăng nhập lại tài khoản khách → vào đơn → thấy trạng thái đã đổi → bấm **Mua lại**.
 7. Admin → Thống kê → xem doanh thu và top sản phẩm.
 8. Admin → thêm sản phẩm mới có ảnh → ra trang chủ thấy sản phẩm.
 
@@ -911,7 +903,7 @@ Thư mục [KiemThu/ThuCongMyNghe.KiemThu](KiemThu/ThuCongMyNghe.KiemThu) — **
 USE ThuCongMyNghe;
 SELECT * FROM SAN_PHAM;
 SELECT * FROM DON_HANG ORDER BY NgayDat DESC;
-SELECT dh.MaTraCuu, nd.HoTen, dh.TongTien, dh.TrangThaiDH
+SELECT dh.MaDH, nd.HoTen, dh.TongTien, dh.TrangThaiDH
 FROM DON_HANG dh JOIN NGUOI_DUNG nd ON dh.MaND = nd.MaND;
 SELECT ct.TenSP, ct.SoLuong, ct.DonGia FROM CHI_TIET_DON_HANG ct WHERE ct.MaDH = 1;
 SELECT nd.Email, vt.TenVaiTro FROM NGUOI_DUNG nd

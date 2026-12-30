@@ -41,6 +41,6 @@ dotnet test KiemThu/ThuCongMyNghe.KiemThu
 
 Mặc định dùng `.\SQLEXPRESS`; đổi bằng biến môi trường `TEST_SQL_SERVER`. Nếu website đang chạy, Windows khóa file trong `bin`; khi đó dừng website hoặc thêm `-p:OutDir=<thư mục khác>/`.
 
-Ảnh nằm trong `wwwroot/images` (ảnh minh họa SVG của sản phẩm mẫu nằm trong `wwwroot/images/catalog`); ảnh tải lên nằm trong `wwwroot/images/products`. ASP.NET Core Identity lưu mật khẩu dạng băm, form POST có anti-forgery token. `CoSoDuLieu/LuocDo.sql` là bản tham khảo mô hình ERD; ứng dụng dùng EF Core tạo schema chạy thực tế theo `DuLieu/ApplicationDbContext.cs`, không cần import file SQL trước.
+Ảnh nằm trong `wwwroot/images` (ảnh JPG của sản phẩm mẫu nằm trong `wwwroot/images/catalog`); ảnh tải lên nằm trong `wwwroot/images/products`. ASP.NET Core Identity lưu mật khẩu dạng băm, form POST có anti-forgery token. `CoSoDuLieu/LuocDo.sql` là bản tham khảo mô hình ERD; ứng dụng dùng EF Core tạo schema chạy thực tế theo `DuLieu/ApplicationDbContext.cs`, không cần import file SQL trước.
 
 Tên bảng và cột trong SQL Server là tiếng Việt theo ERD (`SAN_PHAM.MaSP`, `DON_HANG.TongTien`, `NGUOI_DUNG.HoTen`…); lớp C# vẫn giữ tên tiếng Anh. Bảng ánh xạ nằm ở `DuLieu/LuocDoTiengViet.cs`. Database tạo từ phiên bản trước (bảng `Products`, `AspNetUsers`…) được tự đổi tên sang tiếng Việt ở lần chạy kế tiếp, dữ liệu giữ nguyên.
